@@ -153,7 +153,7 @@ check("Quick Panel tiles are filled rounded cards (tileFill + press effect), not
 check("Widget cells have a shaped mint-glow pressed state and the grid cascades items in on (re)bind",
       "bg_widget_cell_pressed" in readres("drawable/widget_cell_selector.xml") and "layoutAnimation" in readres("layout/widget_appgrid.xml") and (ROOT / "app/src/main/res/anim/grid_item_in.xml").exists() and (ROOT / "app/src/main/res/anim/grid_layout_anim.xml").exists())
 check("The 'Thông báo' tile opens CFlip's notifications tab; the Samsung-shade tile and diagnostic sequence are removed (no external shade trigger exists)",
-      "ic_sec_notification) { selectTab(1) }" in read("cover/CoverControlCenter.kt") and "openSamsungShade" not in read("cover/CoverControlCenter.kt") and "Mở thanh thông báo" not in read("cover/CoverControlCenter.kt") and "swipeDownShade" not in read("service/MyAccessibilityService.kt"))
+      "ic_cflip_tile_notifications) { selectTab(1) }" in read("cover/CoverControlCenter.kt") and "openSamsungShade" not in read("cover/CoverControlCenter.kt") and "Mở thanh thông báo" not in read("cover/CoverControlCenter.kt") and "swipeDownShade" not in read("service/MyAccessibilityService.kt"))
 check("Group editor scrolls as one surface (group header + sticky search inside the LazyColumn) so the app area keeps the full height on the short cover screen",
       "stickyHeader" in read("ui/GroupEditorScreen.kt") and "ExperimentalFoundationApi" in read("ui/GroupEditorScreen.kt"))
 check("App sorting is Vietnamese-aware (vi-VN Collator comparator in AppSort, used by AppRepository and both AppSort tie-breaks)",

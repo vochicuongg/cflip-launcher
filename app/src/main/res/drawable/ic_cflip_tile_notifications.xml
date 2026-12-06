@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clean-room Quick Panel tile icon: outline bell ("Thông báo").
+     Drawn white; the tile's colour filter recolours it (white idle, black
+     active). 24dp box, same as the other tile icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- bell body + rim -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6,17.25V11A6,6 0 0,1 18,11V17.25M4.5,17.25H19.5" />
+    <!-- hanger -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M12,3.2V5" />
+    <!-- clapper -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M10,20.25A2,2 0 0,0 14,20.25" />
+</vector>

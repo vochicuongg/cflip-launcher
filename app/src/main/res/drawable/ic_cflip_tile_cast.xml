@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clean-room Quick Panel tile icon: cast / screen mirror ("Phản chiếu").
+     Screen frame open at the bottom-left, two signal arcs centred on the
+     frame's bottom-left corner (3,19), and a dot at that corner.
+     Drawn white; the tile's colour filter recolours it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- screen frame -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3,9V6.5A1.5,1.5 0 0,1 4.5,5H19.5A1.5,1.5 0 0,1 21,6.5V17.5A1.5,1.5 0 0,1 19.5,19H14" />
+    <!-- outer and inner signal arcs -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M3,11.5A7.5,7.5 0 0,1 10.5,19M3,15.25A3.75,3.75 0 0,1 6.75,19" />
+    <!-- source dot -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2.4,18.6A1.2,1.2 0 1,0 4.8,18.6A1.2,1.2 0 1,0 2.4,18.6Z" />
+</vector>

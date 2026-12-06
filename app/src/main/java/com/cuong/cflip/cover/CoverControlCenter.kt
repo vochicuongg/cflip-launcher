@@ -1316,9 +1316,9 @@ object CoverControlCenterManager {
             addView(View(ctx), LinearLayout.LayoutParams(0, 0, 1f))
             addView(mediaTotal)
         })
-        // vc30 LOCAL-ONLY: media buttons use Samsung ic_sec drawables that
-        // exist only in the local samsung-icons-360-vc30 branch / D:\icons\sec_only.
-        // Do NOT push this file to main without replacing these with clean-room drawables.
+        // Media buttons use CFlip's own tracked drawables (ic_cflip_play /
+        // ic_cflip_pause / ic_cflip_media_prev / ic_cflip_media_next).
+        // Never reference the local-only Samsung ic_sec_* files here.
         // vc34 Samsung media controls: circles, not wide pills.
         // Play is larger (56dp) and mint, prev/next are 48dp dark circles.
         // vc37 media buttons: white outline icons on transparent
@@ -1859,10 +1859,10 @@ object CoverControlCenterManager {
         // vc30 LOCAL-ONLY Samsung QS style tiles:
         // a 48dp circle + label below. Off = dark slate circle + white
         // icon, On = mint circle + black icon, like Samsung's Quick
-        // Settings tiles. The Int overloads below use Samsung ic_sec
-        // drawables that exist ONLY in the local branch (never push
-        // this file to main as-is). The String overloads are kept for
-        // sort / columns / labels tiles, which have no ic_sec icon.
+        // Settings tiles. The Int overloads below take tracked drawables
+        // only (ic_qp_* / ic_cflip_*); the local-only Samsung ic_sec_*
+        // files must never be referenced. The String overloads are kept
+        // for sort / columns / labels tiles, which have no drawable.
         // State-true tiles (user, 2026-11-21): every tile that
         // fronts a system on/off state SHOWS that state - Wi-Fi
         // on reads mint/active, off reads dark, and the same for
@@ -2207,11 +2207,11 @@ object CoverControlCenterManager {
         // that could fake the swipe was declined by the user.
         // A button whose only job is impossible is worse than
         // no button; the diagnostic sequence goes with it.
-        tileRow("Thông báo", R.drawable.ic_sec_notification) { selectTab(1) }
+        tileRow("Thông báo", R.drawable.ic_cflip_tile_notifications) { selectTab(1) }
         // vc237 REMOVED: "Cài đặt nhanh" tile (user, 31/10) - its
         // Accessibility openQuickSettings() does not work, so the tile
         // is gone instead of dead. "Cài đặt" (Settings app) stays.
-        tileRow("Cài đặt", R.drawable.ic_sec_settings) { hide(); runCatching { QuickControls.openDeviceSettings(ctx) } }
+        tileRow("Cài đặt", R.drawable.ic_cflip_tile_settings) { hide(); runCatching { QuickControls.openDeviceSettings(ctx) } }
         // vc41: Chụp màn hình works directly - Accessibility
         // GLOBAL_ACTION_TAKE_SCREENSHOT (MyAccessibilityService).
         // Panel hides first, so the shot captures what is underneath,
@@ -2259,7 +2259,7 @@ object CoverControlCenterManager {
         // vc67: vc61 pending flag removed - dual is now enabled
         // by MirrorPermissionActivity, so "dual already on" is
         // handled there (brief settle, then dialog), not here.
-        tileRow("Phản chiếu", R.drawable.ic_sec_cast) {
+        tileRow("Phản chiếu", R.drawable.ic_cflip_tile_cast) {
             if (com.cuong.cflip.mirror.MirrorState.active) {
                 ctx.startService(Intent(ctx, com.cuong.cflip.service.ScreenMirrorService::class.java)
                     .setAction(com.cuong.cflip.service.ScreenMirrorService.ACTION_STOP))

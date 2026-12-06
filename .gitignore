@@ -11,3 +11,22 @@ captures
 keystore.properties
 *.keystore
 *.jks
+
+# Stray files in the repo root left by mistyped shell commands - never commit.
+/A
+/adb
+/call
+/cd
+/Compilation
+/copy
+/FETCH_HEAD
+/Get
+/git
+/Run
+/Task
+# Local analysis artifacts (pulled SystemUI, dumps, device logs) - never commit.
+/systemui.apk
+/sysui-dump.txt
+/log-*.txt
+# Samsung icons kept locally for personal use only - never commit.
+/app/src/main/res/drawable/ic_sec_*.xml
