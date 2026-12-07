@@ -15,7 +15,20 @@ object AppLauncher {
             Log.w(TAG, "No launch intent for $packageName"); return
         }
         LaunchHistoryStore(context).record(packageName)
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Match MultiStar's cover launch flags (0x34010000): reuse the
+        // existing activity instance (SINGLE_TOP | CLEAR_TOP) instead of
+        // stacking a new one, and no launch animation. MultiStar opens
+        // Gallery this way and the cover-continue prompt does not appear
+        // there; whether these flags are the reason is UNPROVEN — the
+        // on-device test (same photo, same gated tool, CFlip vs MultiStar)
+        // will tell. The flags apply to the display launch and to the
+        // fallback plain launch alike, since both use this intent.
+        intent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+            Intent.FLAG_ACTIVITY_NO_ANIMATION
+        )
         if (displayId == null) { context.startActivity(intent); return }
         val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
         runCatching { context.startActivity(intent, options.toBundle()) }
