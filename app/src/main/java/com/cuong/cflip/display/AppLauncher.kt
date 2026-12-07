@@ -31,6 +31,19 @@ object AppLauncher {
         )
         if (displayId == null) { context.startActivity(intent); return }
         val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
+        // Match MultiStar's cover launch: reflective
+        // setCustomizedCoverDensity(-1) on the options. Samsung-only hidden
+        // API; guarded so a missing method is a log line, not a crash.
+        // Whether it suppresses Gallery's cover-continue prompt is
+        // UNPROVEN — on-device test will tell. (The launch flags alone,
+        // 8a68283, did not suppress it.)
+        runCatching {
+            val method = ActivityOptions::class.java.getDeclaredMethod(
+                "setCustomizedCoverDensity", Int::class.javaPrimitiveType
+            )
+            method.isAccessible = true
+            method.invoke(options, -1)
+        }.onFailure { Log.w(TAG, "setCustomizedCoverDensity unavailable", it) }
         runCatching { context.startActivity(intent, options.toBundle()) }
             .onFailure { Log.w(TAG, "Launch on display $displayId failed, falling back", it)
                 // Fallback must not crash either (e.g. SecurityException for a
