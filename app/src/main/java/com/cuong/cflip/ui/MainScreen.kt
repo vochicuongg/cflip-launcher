@@ -1,5 +1,6 @@
 package com.cuong.cflip.ui
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -11,54 +12,75 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.SwipeUp
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,23 +88,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.cuong.cflip.control.QuickControls
+import com.cuong.cflip.data.AppInfo
 import com.cuong.cflip.data.AppRepository
 import com.cuong.cflip.data.BackgroundStyles
+import com.cuong.cflip.data.BubbleActions
 import com.cuong.cflip.data.CoverSettings
 import com.cuong.cflip.data.CustomGroupStore
 import com.cuong.cflip.data.HiddenAppsStore
+import com.cuong.cflip.data.PanelOpenMode
 import com.cuong.cflip.data.RecentAppsRepository
 import com.cuong.cflip.data.SettingsStore
 import com.cuong.cflip.data.ThemeMode
@@ -91,36 +120,18 @@ import com.cuong.cflip.service.CoverForegroundService
 import com.cuong.cflip.service.MyAccessibilityService
 import com.cuong.cflip.service.MyNotificationListenerService
 import com.cuong.cflip.service.NotificationController
+import com.cuong.cflip.ui.theme.CFlipTheme
 
 /**
- * CFlip 2.3 main screen, redesigned after Cường called the 2.2 hub ugly.
+ * CFlip Main Hub — Complete Bento & Dashboard Redesign.
  *
- * What was wrong with 2.2: every section shouted at once - five 20sp
- * headings, full-width buttons stacked on each other, long explanations,
- * Mirror/Bubble controls embedded in the middle, and raw display text.
- * The redesign follows one rule: a quiet grid, then compact lists.
- * Nothing here is decorative text.
- *
- * - vc125 (user, 29/10): the hero miniature-cover preview + the mint
- *   "Mở Cover" primary action were REMOVED (display only). The cover
- *   still opens via AssistiveTouch / Swipe indicator and via
- *   MainActivity's cover intent. Service control is a single toggle
- *   in its own card, not three stacked buttons.
- * - Status: three small stat cards, refreshed automatically on every
- *   action (vc133: the manual refresh button is gone).
- * - Mirror & Bubble are NOT on this screen any more - they live in the
- *   cover Quick tab where they are actually used. Removing them is
- *   what unclutters the hub; no feature was deleted.
- * - Every card still does something real: feature cards open the cover
- *   at that tab, permission rows open the exact system page, and the
- *   sort/toggle rows write to the same SettingsStore the cover reads.
- *
- * vc257 THEME: the hub owns the settings state, and the wrapper
- * below provides the colour scheme for it (Dark / Light / Follow
- * system). The body lives in MainScreenContent; the settings state
- * is hoisted as a MutableState so the body keeps its `settings = …`
- * writes unchanged. The cover branch re-provides Dark (the cover
- * always stays dark — user wallpaper / style colour).
+ * Structure:
+ * 1. Signature Brand Header (Z Flip mark, title, version pill, 1-tap Dark/Light toggle)
+ * 2. Live Status Hero Card (ready/setup badge, 3 interactive telemetry tiles, 1-tap permission CTA)
+ * 3. Solid GoodLock Warning Banner (never blurred/glass, crisp accent rail, expandable detail)
+ * 4. 2x2 Color-Coded Bento Grid (Widget, Nhóm ứng dụng, Hình nền & Kiểu, Mở gần đây with live icons)
+ * 5. Quick Panel Studio Card (visual 2-card opener selector, size pills, gesture bindings)
+ * 6. Grouped System Permissions Card (icon rows, semantic status badges, direct deep links)
  */
 @Composable
 fun MainScreen(
@@ -136,10 +147,24 @@ fun MainScreen(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         else -> true
     }
+
+    // Sync edge-to-edge status & navigation bar icon contrast whenever Dark/Light changes.
+    val view = LocalView.current
+    SideEffect {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val ctrl = WindowCompat.getInsetsController(window, view)
+            ctrl.isAppearanceLightStatusBars = !isDark
+            ctrl.isAppearanceLightNavigationBars = !isDark
+        }
+    }
+
     CompositionLocalProvider(
         LocalCFlipScheme provides if (isDark) DarkCFlipScheme else LightCFlipScheme
     ) {
-        MainScreenContent(initialTab, showCoverInitially, settingsStore, settingsState)
+        CFlipTheme {
+            MainScreenContent(initialTab, showCoverInitially, settingsStore, settingsState, isDark)
+        }
     }
 }
 
@@ -149,15 +174,15 @@ private fun MainScreenContent(
     showCoverInitially: Boolean = false,
     settingsStore: SettingsStore,
     settingsState: MutableState<CoverSettings>,
+    isDark: Boolean,
 ) {
     val context = LocalContext.current
+    val hapticView = LocalView.current
     val displayRepo = remember { DisplayRepository(context) }
     var settings by settingsState
     val appRepo = remember { AppRepository(context) }
     val hiddenStore = remember { HiddenAppsStore(context) }
     val recentRepo = remember { RecentAppsRepository(context) }
-    // vc254 STYLE HOST: the STYLE tab needs the hidden-apps list +
-    // unhide handler (same wiring as CoverApp's STYLE tab).
     var appsVersion by remember { mutableStateOf(0) }
     var hidden by remember { mutableStateOf(hiddenStore.getHidden()) }
     val hiddenApps = remember(appsVersion) {
@@ -165,56 +190,47 @@ private fun MainScreenContent(
     }
     var showCover by remember { mutableStateOf(showCoverInitially) }
     var showGroupEditor by remember { mutableStateOf(false) }
-    // vc163 SCROLL: hoisted above the showCover/showGroupEditor
-    // early returns — the state used to live inside the settings
-    // Column, so entering any feature disposed it and Back always
-    // landed on the top of the app instead of the old position.
     val settingsScroll = rememberScrollState()
     var coverTab by remember { mutableStateOf(initialTab) }
 
-    // vc244 ENTRANCE (UI/UX Pro Max): the hub fades/slides in once per
-    // app launch — hero first, then one section every 40ms. These live
-    // above the showCover/showGroupEditor/showWidgetDrawer/showStyle/showRecents early returns,
-    // so coming back from any of them never replays the entrance.
-    // Reduced motion skips it entirely (end state at once).
     val reducedMotion = rememberReducedMotion()
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
-    // vc254: the App + Notification drawers are gone (their islands
-    // are deleted — Cường didn't know what they were for). The Widget
-    // drawer stays, and two new screens join the same early-return
-    // pattern: Style (the STYLE tab) and Recents.
     var showWidgetDrawer by remember { mutableStateOf(false) }
     var showStyle by remember { mutableStateOf(false) }
     var showRecents by remember { mutableStateOf(false) }
 
     if (showCover) {
         BackHandler { showCover = false }
-        // vc257: the cover always stays dark, whatever the app
-        // theme is — its background is the user's wallpaper / style
-        // colour, and dark text on a dark wallpaper would be unreadable.
         CompositionLocalProvider(LocalCFlipScheme provides DarkCFlipScheme) {
-            Column(modifier = Modifier.fillMaxSize().background(CFlipColors.Bg).statusBarsPadding()) {
-                TextButton(onClick = { showCover = false }) { Text("← Quay lại", color = CFlipColors.Accent) }
-                CoverApp(modifier = Modifier.weight(1f),
-                    targetDisplayId = displayRepo.secondaryDisplay()?.displayId,
-                    initialTab = coverTab)
+            CFlipTheme {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(CFlipColors.Bg)
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                ) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        CFlipTopBar(title = "Màn hình ngoài", onBack = { showCover = false })
+                    }
+                    CoverApp(
+                        modifier = Modifier.weight(1f),
+                        targetDisplayId = displayRepo.secondaryDisplay()?.displayId,
+                        initialTab = coverTab,
+                    )
+                }
             }
         }
         return
     }
 
-    // vc152 CUSTOM GROUP EDITOR (user, 29/10): a section in the
-    // app where users build their own app groups, like the reference app.
     if (showGroupEditor) {
         BackHandler { showGroupEditor = false }
         GroupEditorScreen(onBack = { showGroupEditor = false })
         return
     }
 
-    // vc245 WIDGET DRAWER: widget activation lives here now (was the
-    // Widget island below); the toggle, Samsung actions and the
-    // group-editor link moved with it.
     if (showWidgetDrawer) {
         BackHandler { showWidgetDrawer = false }
         WidgetDrawerScreen(
@@ -226,14 +242,22 @@ private fun MainScreenContent(
         return
     }
 
-    // vc254 STYLE: the cover STYLE tab (SettingsScreen) on the big
-    // screen — opened by the "Hình nền & Kiểu" island. Back row on
-    // top like the cover preview (SettingsScreen itself has no back
-    // button — it was built as a tab).
     if (showStyle) {
         BackHandler { showStyle = false }
-        Column(modifier = Modifier.fillMaxSize().background(CFlipColors.Bg).statusBarsPadding()) {
-            TextButton(onClick = { showStyle = false }) { Text("← Quay lại", color = CFlipColors.Accent) }
+        val cols = if (settings.columns == 0) "Tự động" else "${settings.columns} cột"
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CFlipColors.Bg)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+        ) {
+            CFlipTopBar(
+                title = "Hình nền & Kiểu",
+                subtitle = "$cols · icon ${settings.iconSizeDp} dp",
+                onBack = { showStyle = false },
+            )
             SettingsScreen(
                 settings = settings,
                 onSettingsChange = { settings = it; settingsStore.save(it) },
@@ -244,13 +268,12 @@ private fun MainScreenContent(
                     hidden = hiddenStore.getHidden()
                     appsVersion++
                 },
+                showTitle = false,
             )
         }
         return
     }
 
-    // vc254 RECENTS: the "Mở gần đây" island. The screen loads its
-    // own list once per open (see RecentAppsScreen).
     if (showRecents) {
         BackHandler { showRecents = false }
         RecentAppsScreen(onBack = { showRecents = false })
@@ -258,16 +281,6 @@ private fun MainScreenContent(
     }
 
     var statusVersion by remember { mutableStateOf(0) }
-    // vc115 PERMISSIONS LIVE UPDATE (user, 27/10):
-    // permission rows used to refresh only when
-    // the user tapped "Lam moi trang thai" - after
-    // granting a permission in system settings and
-    // returning to CFlip, the rows still showed the
-    // old state. Now ON_RESUME reloads settings
-    // and bumps statusVersion, so every return
-    // from system settings refreshes the rows
-    // immediately, with no manual refresh tap.
-    // (DisposableEffect is already imported.)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -279,28 +292,22 @@ private fun MainScreenContent(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
     val statuses = remember(statusVersion) {
         MainStatuses(
             notifications = NotificationController.isConnected(),
             accessibility = MyAccessibilityService.instance != null,
             overlay = Settings.canDrawOverlays(context),
-            // vc255 USAGE ACCESS: shown as a row in the Quyền island
-            // below (moved out of the STYLE tab). NOT part of the
-            // required /3 count — recents work without it through
-            // the launch-history fallback, it only makes them fuller.
             usageAccess = recentRepo.hasUsageAccess(),
             serviceRunning = isServiceRunning(context, CoverForegroundService::class.java),
             secondarySeen = displayRepo.secondaryDisplay() != null,
         )
     }
     val versionName = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "2.3"
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull()?.substringBefore('-') ?: "3.9"
     }
 
-    // vc254 SUMMARIES (recomputed on every resume — statusVersion
-    // bumps on ON_RESUME — so edits made in the Group Editor /
-    // Style screens are reflected when coming back). One
-    // PackageManager query per resume, shared by both summaries.
     val allApps = remember(statusVersion) { appRepo.loadLaunchableApps() }
     val groupSummary = remember(allApps) {
         val (sections, _) = CustomGroupStore.sections(
@@ -309,9 +316,10 @@ private fun MainScreenContent(
             CustomGroupStore.loadOverrides(context),
             CustomGroupStore.loadAutoOrder(context),
             CustomGroupStore.loadUnifiedOrder(context),
-            CustomGroupStore.loadDeletedSections(context))
+            CustomGroupStore.loadDeletedSections(context),
+        )
         if (sections.isEmpty()) "Chưa có nhóm"
-        else "${sections.size} nhóm · ${sections.sumOf { it.members.size }} ứng dụng"
+        else "${sections.size} nhóm · ${sections.sumOf { it.members.size }} app"
     }
     val recentApps = remember(allApps) {
         val byPackage = allApps.associateBy { it.packageName }
@@ -319,18 +327,29 @@ private fun MainScreenContent(
     }
     val styleDetail = remember(settings) {
         val cols = if (settings.columns == 0) "Tự động" else "${settings.columns} cột"
-        "$cols · icon ${settings.iconSizeDp} dp"
+        "$cols · ${settings.iconSizeDp}dp"
     }
+    val styleName = if (settings.wallpaperUri != null) {
+        "Ảnh riêng"
+    } else {
+        BackgroundStyles.names[settings.backgroundStyle.coerceIn(0, BackgroundStyles.names.lastIndex)]
+    }
+    val styleColor = Color(
+        BackgroundStyles.colors[settings.backgroundStyle.coerceIn(0, BackgroundStyles.colors.lastIndex)]
+    )
+
+    // Strip legacy "clock" key so it never lingers without a toggle.
+    run {
+        val chosenNow = settings.coverWidgets.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        if ("clock" in chosenNow) {
+            val nextWidgets = (chosenNow - "clock").sorted().joinToString(",")
+            settings = settings.copy(coverWidgets = nextWidgets); settingsStore.save(settings)
+        }
+    }
+    val widgetChosen = settings.coverWidgets.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
 
-    // vc126 PERMISSION DEEP LINKS (the reference app pattern, clean-room):
-    // for each special permission, try the most specific settings
-    // page first and fall back to the generic page; if no candidate
-    // resolves on this OEM build, toast instead of crashing.
-    // (Special permissions cannot be batch-granted by Android - each
-    // still needs its own settings page; the win is fewer taps to
-    // the right page, not fewer pages.)
     fun openFirstSettingsPage(vararg intents: Intent): Boolean {
         for (intent in intents) {
             try { context.startActivity(intent); return true }
@@ -340,14 +359,18 @@ private fun MainScreenContent(
     }
     fun openNotificationSettings() {
         val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                ComponentName(context, MyNotificationListenerService::class.java).flattenToString())
+            .putExtra(
+                Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                ComponentName(context, MyNotificationListenerService::class.java).flattenToString(),
+            )
         val list = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         if (!openFirstSettingsPage(detail, list)) toast("Không mở được trang cài đặt thông báo trên máy này.")
     }
     fun openOverlaySettings() {
-        val withPkg = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:" + context.packageName))
+        val withPkg = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:" + context.packageName),
+        )
         val generic = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
         if (!openFirstSettingsPage(withPkg, generic)) toast("Không mở được trang hiển thị trên app khác trên máy này.")
     }
@@ -355,471 +378,680 @@ private fun MainScreenContent(
         if (!openFirstSettingsPage(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
             toast("Không mở được trang Accessibility trên máy này.")
     }
+    fun openNextMissingPermission() {
+        when {
+            !statuses.notifications -> openNotificationSettings()
+            !statuses.accessibility -> openAccessibilitySettings()
+            !statuses.overlay -> openOverlaySettings()
+        }
+    }
 
-    // vc257 FLAT BACKGROUND (user, 15/11): the in-app background is
-    // ONE FLAT COLOUR per theme (CFlipColors.Bg) — the 3-layer
-    // background is gone entirely (L0 gradient, L1 TopGlow, L2 blobs
-    // with their morph/drift). No gradient, no glow, no blobs, square
-    // or round. The glass cards below carry the depth now (translucent
-    // fill + bright rim + specular + soft shadow).
+    var warningExpanded by remember { mutableStateOf(false) }
+
     Column(
-        modifier = Modifier.fillMaxSize().background(CFlipColors.Bg).statusBarsPadding()
-            .verticalScroll(settingsScroll).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CFlipColors.Bg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(settingsScroll)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-            EnterSection(index = 0, entered = entered, reduced = reducedMotion, hero = true) {
-            // Top bar: wordmark left, version pill right. No tagline paragraph.
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                    Box(modifier = Modifier.size(36.dp).clip(RoundedCornerShape(11.dp))
-                        .background(CFlipColors.AccentBrush), contentAlignment = Alignment.Center) {
-                        Text("C", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = CFlipColors.AccentDark)
-                    }
-                    Text("CFlip", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = CFlipColors.TextPrimary)
-                }
-                Box(modifier = Modifier.clip(CircleShape).background(CFlipColors.Surface)
-                    .border(1.dp, CFlipColors.CardStroke, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                    Text(versionName, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = CFlipColors.TextSecondary)
-                }
-            }
-            }
-
-            EnterSection(index = 1, entered = entered, reduced = reducedMotion) {
-            // vc126 WARNING FIRST (user, 29/10):
-            // the GoodLock warning moves to the very top
-            // of the app (above Permissions) and gets a
-            // danger-tinted card so it cannot be missed.
-            Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(CFlipColors.Danger.copy(alpha = 0.12f))
-                .border(1.dp, CFlipColors.Danger.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
-                .padding(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("\u26a0", fontSize = 18.sp, color = CFlipColors.Danger)
-                        Text("CẢNH BÁO", fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            color = CFlipColors.Danger, letterSpacing = 1.2.sp)
-                    }
-                    Text("Không thêm CFlip vào GoodLock.",
-                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = CFlipColors.TextPrimary)
-                    Text("CFlip chạy độc lập trên màn hình ngoài, không cần GoodLock hay MultiStar. Thêm vào GoodLock làm chức năng CFlip không hoạt động đúng yêu cầu.",
-                        fontSize = 12.sp, color = CFlipColors.TextSecondary)
-                    Text("Mở panel bằng AssistiveTouch hoặc Thanh Vuốt trong mục Quick Panel, không qua GoodLock.",
-                        fontSize = 12.sp, color = CFlipColors.TextSecondary)
-                }
-            }
-            }
-
-            // vc254 GROUPS (the reference app fragment_settings pattern):
-            // the hub reads as two groups now — TRẠNG THÁI (is the
-            // phone OK? fix what is not) and MÀN HÌNH NGOÀI (cover
-            // features), with "Mở gần đây" between them as a quick
-            // launcher. Inside a group the islands sit 12dp apart;
-            // groups sit 24dp apart (the outer Column spacing).
-            // Order inside TRẠNG THÁI is status first, then the fix:
-            // the Stats card diagnoses (Quyền x/3, dịch vụ, màn hình
-            // ngoài), the Quyền island right below remedies it.
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GroupLabel("TRẠNG THÁI")
-                EnterSection(index = 2, entered = entered, reduced = reducedMotion) {
-                // vc134 STATS (user, 29/10: the 3 separate cards had uneven heights
-                // - "Màn hình ngoài" wrapped to 2 lines): one card, 3 columns with
-                // dividers, fixed 2-line label slot so values always align.
-                // vc257: the solid gradient card becomes a GlassCard so it
-                // reads as glass on the flat background, like the islands.
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        StatColumn("Quyền", "${statuses.requiredCount}/3", statuses.requiredCount == 3, Modifier.weight(1f))
-                        Box(modifier = Modifier.width(1.dp).height(40.dp).background(CFlipColors.CardStroke))
-                        StatColumn("Dịch vụ", if (statuses.serviceRunning) "Đang chạy" else "Tắt", statuses.serviceRunning, Modifier.weight(1f))
-                        Box(modifier = Modifier.width(1.dp).height(40.dp).background(CFlipColors.CardStroke))
-                        StatColumn("Màn hình ngoài", if (statuses.secondarySeen) "Đã thấy" else "Chưa thấy", statuses.secondarySeen, Modifier.weight(1f))
-                    }
-                }
-                }
-
-                EnterSection(index = 3, entered = entered, reduced = reducedMotion) {
-                // vc126 PERMISSIONS (the reference app pattern, clean-room):
-                // deep-link page first, generic page as fallback, toast if
-                // none resolves; the "Cấp quyền còn thiếu" button jumps to
-                // the first missing permission in row order, and the vc115
-                // ON_RESUME refresh makes each return land on the next one.
-                // (Warning now sits above this island, vc126.)
-                // Permissions: compact rows, chevron only, plus that button.
-                // vc127 REQUIRED SET (the reference app evidence, user, 29/10): the reference app declares
-                // no Usage Stats and no Write Settings - its recents come from its
-                // own launch history (like CFlip's LaunchHistoryStore fallback) and
-                // it never writes system brightness. So CFlip's required set is now
-                // 3 (Thông báo, Accessibility, Overlay); Usage Access is NOT in
-                // the required set but has its own row below (vc255, moved from
-                // the STYLE tab) so its state is visible on the hub.
-                // vc128 CORRECTION: Write Settings is NOT dead - the cover QUICK
-                // tab has its own system-brightness slider (QuickControlsScreen)
-                // that writes Settings.System and already grants on demand
-                // (slider toast + grant button). Panel brightness is window-local
-                // since 3.2.0, but the QUICK-tab slider still needs the write
-                // helpers, so they are restored; Write stays OUT of the required
-                // set (3) and is granted on demand only.
-                Island("Quyền") {
-                    Column {
-                        // perm-btn-anim
-                        AnimatedVisibility(
-                            visible = statuses.requiredCount < 3,
-                            enter = expandVertically(animationSpec = tween(300)) + fadeIn(animationSpec = tween(200)),
-                            exit = shrinkVertically(animationSpec = tween(300)) + fadeOut(animationSpec = tween(200)),
+        // 1. SIGNATURE TOP BAR
+        EnterSection(index = 0, entered = entered, reduced = reducedMotion, hero = true) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CFlipBrandMark(size = 44.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "CFlip",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = CFlipColors.TextPrimary,
+                            letterSpacing = (-0.5).sp,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(CFlipColors.Surface2)
+                                .border(1.dp, CFlipColors.CardStroke, CircleShape)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
                         ) {
-                            Column {
-                                val permPress = remember { MutableInteractionSource() }
-                                Box(modifier = Modifier.fillMaxWidth().clip(CircleShape).background(CFlipColors.Accent)
-                                    .pressScale(permPress)
-                                    .clickable(interactionSource = permPress, indication = LocalIndication.current) {
-                                        when {
-                                            !statuses.notifications -> openNotificationSettings()
-                                            !statuses.accessibility -> openAccessibilitySettings()
-                                            !statuses.overlay -> openOverlaySettings()
-                                        }
-                                    }
-                                    .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                    Text("Cấp quyền còn thiếu (${statuses.requiredCount}/3) →",
-                                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = CFlipColors.AccentDark)
+                            Text(
+                                "v$versionName",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = CFlipColors.TextSecondary,
+                            )
+                        }
+                    }
+                    Text(
+                        "Cover Studio · Galaxy Z Flip",
+                        fontSize = 12.sp,
+                        color = CFlipColors.TextSecondary,
+                    )
+                }
+                // 1-tap Dark / Light quick toggle
+                val themePress = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(CFlipColors.Surface)
+                        .border(1.dp, CFlipColors.CardStroke, CircleShape)
+                        .pressScale(themePress)
+                        .clickable(interactionSource = themePress, indication = LocalIndication.current) {
+                            hapticView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                            val nextMode = if (isDark) ThemeMode.LIGHT else ThemeMode.DARK
+                            settings = settings.copy(themeMode = nextMode)
+                            settingsStore.save(settings)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                        contentDescription = if (isDark) "Chuyển giao diện sáng" else "Chuyển giao diện tối",
+                        tint = if (isDark) CFlipColors.Warning else CFlipColors.Info,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+
+        // 2. HERO LIVE STATUS DASHBOARD CARD
+        EnterSection(index = 1, entered = entered, reduced = reducedMotion, hero = true) {
+            val allReady = statuses.requiredCount == 3 && statuses.serviceRunning
+            val heroBorderColor = when {
+                allReady -> CFlipColors.Accent.copy(alpha = 0.34f)
+                statuses.requiredCount < 3 -> CFlipColors.Warning.copy(alpha = 0.45f)
+                else -> CFlipColors.CardStroke
+            }
+            val heroShape = RoundedCornerShape(26.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = if (isDark) 10.dp else 6.dp,
+                        shape = heroShape,
+                        ambientColor = LocalCFlipScheme.current.shadow,
+                        spotColor = LocalCFlipScheme.current.shadow,
+                    )
+                    .clip(heroShape)
+                    .background(CFlipColors.HeroBrush)
+                    .border(1.dp, heroBorderColor, heroShape)
+                    .padding(18.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(
+                                text = when {
+                                    allReady -> "Màn hình ngoài sẵn sàng"
+                                    statuses.requiredCount < 3 -> "Hoàn tất thiết lập nhanh"
+                                    else -> "Dịch vụ màn phụ đang tắt"
+                                },
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CFlipColors.TextPrimary,
+                            )
+                            Text(
+                                text = when {
+                                    allReady -> "Gập máy để dùng Quick Panel & Widget"
+                                    statuses.requiredCount < 3 -> "Cần cấp đủ 3 quyền để panel chạy ổn định"
+                                    else -> "Bật Quick Panel bên dưới để khởi chạy"
+                                },
+                                fontSize = 12.sp,
+                                color = CFlipColors.TextSecondary,
+                            )
+                        }
+                        StatusBadgePill(
+                            text = if (allReady) "Hoạt động" else if (statuses.requiredCount < 3) "${statuses.requiredCount}/3 quyền" else "Tạm dừng",
+                            color = if (allReady) CFlipColors.Accent else CFlipColors.Warning,
+                            dot = true,
+                        )
+                    }
+
+                    // 3 Interactive Telemetry Mini-Tiles
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TelemetryTile(
+                            icon = Icons.Rounded.VerifiedUser,
+                            label = "Quyền",
+                            value = "${statuses.requiredCount}/3",
+                            ok = statuses.requiredCount == 3,
+                            modifier = Modifier.weight(1f),
+                            onClick = if (statuses.requiredCount < 3) ({ openNextMissingPermission() }) else null,
+                        )
+                        TelemetryTile(
+                            icon = Icons.Rounded.Bolt,
+                            label = "Dịch vụ",
+                            value = if (statuses.serviceRunning) "Đang chạy" else "Đang tắt",
+                            ok = statuses.serviceRunning,
+                            modifier = Modifier.weight(1f),
+                            onClick = if (!statuses.serviceRunning) {
+                                {
+                                    ContextCompat.startForegroundService(
+                                        context,
+                                        Intent(context, CoverForegroundService::class.java),
+                                    )
+                                    statusVersion++
                                 }
-                                Spacer(Modifier.height(8.dp))
-                            }
-                        }
-                        PermissionRow("Thông báo", statuses.notifications) {
-                            openNotificationSettings()
-                        }
-                        PermissionRow("Accessibility", statuses.accessibility) {
-                            openAccessibilitySettings()
-                        }
-                        PermissionRow("Hiển thị trên app khác", statuses.overlay) {
-                            openOverlaySettings()
-                        }
-                        // vc255 USAGE ACCESS: moved here from the STYLE
-                        // tab QUYỀN section, so all permissions live
-                        // in one island. Opens the same system Usage
-                        // Access page; the row refreshes on return via
-                        // the ON_RESUME statusVersion bump above.
-                        PermissionRow("Usage Access", statuses.usageAccess) {
-                            QuickControls.openUsageAccessSettings(context)
-                        }
+                            } else null,
+                        )
+                        TelemetryTile(
+                            icon = Icons.Rounded.Smartphone,
+                            label = "Màn phụ",
+                            value = if (statuses.secondarySeen) "Đã thấy" else "Chưa thấy",
+                            ok = statuses.secondarySeen,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = statuses.requiredCount < 3,
+                        enter = expandVertically(tween(260)) + fadeIn(tween(180)),
+                        exit = shrinkVertically(tween(260)) + fadeOut(tween(180)),
+                    ) {
+                        CFlipPrimaryButton(
+                            text = "Cấp quyền còn thiếu (${statuses.requiredCount}/3)",
+                            icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                            onClick = { openNextMissingPermission() },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
+            }
+        }
+
+        // 3. SOLID GOODLOCK WARNING BANNER (Solid opaque fill, NEVER blurred/glass)
+        EnterSection(index = 2, entered = entered, reduced = reducedMotion) {
+            val warnBg = if (isDark) Color(0xFF231114) else Color(0xFFFEECEE)
+            val warnPress = remember { MutableInteractionSource() }
+            val shape = RoundedCornerShape(18.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .clip(shape)
+                    .background(warnBg)
+                    .border(1.dp, CFlipColors.Danger.copy(alpha = 0.50f), shape)
+                    .pressScale(warnPress, pressedScale = 0.98f)
+                    .clickable(interactionSource = warnPress, indication = LocalIndication.current) {
+                        warningExpanded = !warningExpanded
+                    },
+            ) {
+                // Left solid danger accent rail
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .fillMaxHeight()
+                        .background(CFlipColors.Danger)
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            tint = CFlipColors.Danger,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Không thêm CFlip vào GoodLock",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CFlipColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            imageVector = if (warningExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = CFlipColors.Danger,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Text(
+                        text = "CFlip chạy độc lập trên màn hình ngoài. Thêm vào GoodLock sẽ gây xung đột chức năng.",
+                        fontSize = 12.sp,
+                        color = CFlipColors.TextSecondary,
+                        lineHeight = 16.sp,
+                    )
+                    AnimatedVisibility(
+                        visible = warningExpanded,
+                        enter = expandVertically(tween(220)) + fadeIn(tween(150)),
+                        exit = shrinkVertically(tween(200)) + fadeOut(tween(120)),
+                    ) {
+                        Text(
+                            text = "Hãy mở panel bằng AssistiveTouch hoặc Thanh Vuốt trong mục Quick Panel bên dưới, không thêm qua MultiStar / GoodLock.",
+                            fontSize = 12.sp,
+                            color = CFlipColors.TextSecondary,
+                            lineHeight = 17.sp,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             }
+        }
 
-            // vc254 RECENTS (the reference app "recently opened", clean-room): the
-            // apps actually opened lately, as a quick launcher from
-            // the big screen. The screen itself is RecentAppsScreen.
-            EnterSection(index = 4, entered = entered, reduced = reducedMotion) {
-            Island("Mở gần đây") {
-                GlassCard(modifier = Modifier.fillMaxWidth(), onClick = { showRecents = true }) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(modifier = Modifier.size(40.dp).clip(CircleShape)
-                            .background(CFlipColors.Accent.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.History, contentDescription = null,
-                                tint = CFlipColors.Accent, modifier = Modifier.size(20.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // 4. 2x2 BENTO FEATURE GRID (Zero double-nested cards!)
+        EnterSection(index = 3, entered = entered, reduced = reducedMotion) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader("KHÔNG GIAN MÀN HÌNH NGOÀI")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BentoTile(
+                        title = "Widget",
+                        subtitle = if (widgetChosen.isEmpty()) "5 widget Samsung" else "Đang bật ${widgetChosen.size} widget",
+                        icon = Icons.Rounded.Widgets,
+                        accent = CFlipColors.Info,
+                        modifier = Modifier.weight(1f),
+                        onClick = { showWidgetDrawer = true },
+                        footer = {
+                            StatusBadgePill(
+                                text = if (widgetChosen.isNotEmpty()) "Đã bật" else "Thiết lập",
+                                color = if (widgetChosen.isNotEmpty()) CFlipColors.Info else CFlipColors.TextSecondary,
+                            )
+                        },
+                    )
+                    BentoTile(
+                        title = "Nhóm ứng dụng",
+                        subtitle = groupSummary,
+                        icon = Icons.Rounded.Folder,
+                        accent = CFlipColors.Cyan,
+                        modifier = Modifier.weight(1f),
+                        onClick = { showGroupEditor = true },
+                        footer = {
                             Text(
-                                if (recentApps.isEmpty()) "Chưa có ứng dụng gần đây"
-                                else "${recentApps.size} ứng dụng gần đây",
-                                fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                color = CFlipColors.TextPrimary)
-                            Text(
-                                if (recentApps.isEmpty()) "Mở vài ứng dụng rồi quay lại đây"
-                                else recentApps.first().label,
-                                fontSize = 12.sp, color = CFlipColors.TextSecondary,
-                                maxLines = 1)
-                        }
-                        Text("›", fontSize = 20.sp, color = CFlipColors.TextFaint)
-                    }
+                                "Sắp xếp thư mục",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = CFlipColors.Cyan,
+                                maxLines = 1,
+                            )
+                        },
+                    )
                 }
-            }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GroupLabel("MÀN HÌNH NGOÀI")
-                // vc245 WIDGET DRAWER: activation moved into WidgetDrawerScreen
-                // (same pattern as the other islands + drawers). The toggle,
-                // Samsung actions and group-editor link live there now.
-                // vc135 strip kept: a "clock" key saved from the cover panel
-                // is still dropped here so it cannot stay on with no switch
-                // to turn it off.
-                run {
-                    val chosenNow = settings.coverWidgets.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                    if ("clock" in chosenNow) {
-                        val nextWidgets = (chosenNow - "clock").sorted().joinToString(",")
-                        settings = settings.copy(coverWidgets = nextWidgets); settingsStore.save(settings)
-                    }
-                }
-                val widgetChosen = settings.coverWidgets.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                val widgetSummary = if (widgetChosen.isEmpty()) "Chưa bật widget nào · Mở đảo Widget"
-                    else "Đã bật ${widgetChosen.size} widget · Mở đảo Widget"
-                EnterSection(index = 5, entered = entered, reduced = reducedMotion) {
-                Island("Widget") {
-                    GlassCard(modifier = Modifier.fillMaxWidth(), onClick = { showWidgetDrawer = true }) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(modifier = Modifier.size(40.dp).clip(CircleShape)
-                                .background(CFlipColors.Accent.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.GridView, contentDescription = null,
-                                    tint = CFlipColors.Accent, modifier = Modifier.size(20.dp))
-                            }
-                            Column(modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Widget màn hình ngoài", fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                    color = CFlipColors.TextPrimary)
-                                Text(widgetSummary, fontSize = 12.sp, color = CFlipColors.TextSecondary)
-                            }
-                            Text("›", fontSize = 20.sp, color = CFlipColors.TextFaint)
-                        }
-                    }
-                }
-                }
-
-                // vc254 GROUPS ISLAND (the reference app "Group manager" + Cover
-                // Power "APP FOLDERS"): groups decide the cover grid's
-                // folders, but their editor was buried 2 taps deep
-                // inside the Widget drawer — this island puts it on
-                // the hub. Opens the existing GroupEditorScreen.
-                EnterSection(index = 6, entered = entered, reduced = reducedMotion) {
-                Island("Nhóm ứng dụng") {
-                    GlassCard(modifier = Modifier.fillMaxWidth(), onClick = { showGroupEditor = true }) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(modifier = Modifier.size(40.dp).clip(CircleShape)
-                                .background(CFlipColors.Accent.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Folder, contentDescription = null,
-                                    tint = CFlipColors.Accent, modifier = Modifier.size(20.dp))
-                            }
-                            Column(modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(groupSummary,
-                                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                    color = CFlipColors.TextPrimary)
-                                Text("Tạo và sắp xếp các thư mục trên lưới cover",
-                                    fontSize = 12.sp, color = CFlipColors.TextSecondary,
-                                    maxLines = 1)
-                            }
-                            Text("›", fontSize = 20.sp, color = CFlipColors.TextFaint)
-                        }
-                    }
-                }
-                }
-
-                // vc254 STYLE ISLAND (the reference app "Wallpaper & Style"
-                // + the reference app "Cover Wallpaper"): personalisation is the
-                // most-touched setting after install, but it lived
-                // inside the STYLE tab. Opens the existing
-                // SettingsScreen on the big screen.
-                EnterSection(index = 7, entered = entered, reduced = reducedMotion) {
-                Island("Hình nền & Kiểu") {
-                    GlassCard(modifier = Modifier.fillMaxWidth(), onClick = { showStyle = true }) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(modifier = Modifier.size(40.dp).clip(CircleShape)
-                                .background(CFlipColors.Accent.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Wallpaper, contentDescription = null,
-                                    tint = CFlipColors.Accent, modifier = Modifier.size(20.dp))
-                            }
-                            Column(modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BentoTile(
+                        title = "Hình nền & Kiểu",
+                        subtitle = styleDetail,
+                        icon = Icons.Rounded.Palette,
+                        accent = CFlipColors.Purple,
+                        modifier = Modifier.weight(1f),
+                        onClick = { showStyle = true },
+                        footer = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(styleColor)
+                                        .border(1.dp, CFlipColors.CardStroke, CircleShape)
+                                )
                                 Text(
-                                    if (settings.wallpaperUri != null) "Hình nền riêng"
-                                    else BackgroundStyles.names[settings.backgroundStyle.coerceIn(0, BackgroundStyles.names.lastIndex)],
-                                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                    color = CFlipColors.TextPrimary)
-                                Text(styleDetail,
-                                    fontSize = 12.sp, color = CFlipColors.TextSecondary,
-                                    maxLines = 1)
+                                    styleName,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = CFlipColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                            Text("›", fontSize = 20.sp, color = CFlipColors.TextFaint)
-                        }
-                    }
+                        },
+                    )
+                    BentoTile(
+                        title = "Mở gần đây",
+                        subtitle = if (recentApps.isEmpty()) "Chưa có lịch sử" else "${recentApps.size} ứng dụng",
+                        icon = Icons.Rounded.History,
+                        accent = CFlipColors.Lime,
+                        modifier = Modifier.weight(1f),
+                        onClick = { showRecents = true },
+                        footer = {
+                            RecentMiniIcons(recentApps)
+                        },
+                    )
                 }
-                }
+            }
+        }
 
-                EnterSection(index = 8, entered = entered, reduced = reducedMotion) {
-                // vc121 ISLANDS (user, 28/10: group the
-                // main settings into separate feature
-                // islands, neat like the reference app). The old
-                // "Cai dat cover" box crammed unrelated
-                // features - display, AssistiveTouch,
-                // Quick Panel, touch actions - into one
-                // card. Each group is now its own island
-                // (the reference app pattern: grouped sections, one
-                // feature per rounded card, same card
-                // style as the existing Widget /
-                // Permissions / Service islands). Nothing
-                // is added or removed - same rows, same
-                // order, same save logic, only grouped.
-                // One move: the AssistiveTouch position
-                // reset button moves from the touch-action
-                // rows into the AssistiveTouch island,
-                // where it belongs. Island labels sit
-                // 8dp above their card (before, a label
-                // sat 24dp above its card, the outer
-                // section spacing, which read as detached).
-                // vc127: AssistiveTouch + Quick Panel + Touch actions merged into one Quick Panel island below.
-                // vc127 QUICK PANEL MERGE (user, 29/10):
-                // the old AssistiveTouch + Quick Panel +
-                // Touch actions islands are one island now:
-                // Quick Panel is the feature (bubble or bar);
-                // its open mode and touch actions appear
-                // inside it once it is enabled. Bubble-only
-                // rows (size, auto-dim, position reset)
-                // appear only in AssistiveTouch mode.
-                Island("Quick Panel") {
+        // 5. QUICK PANEL STUDIO CARD
+        EnterSection(index = 4, entered = entered, reduced = reducedMotion) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader("QUICK PANEL & ĐIỀU KHIỂN")
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        // 25/10/2026: this toggle is cover-only. The main display
-                        // itself never shows a bubble — it is custom/settings only.
-                        // (Label renamed vc127: this switch is the common on/off
-                        // for both openers, not just the bubble.)
-                        HubSwitch("Quick Panel trên màn hình ngoài", settings.assistiveTouchEnabled) {
-                            settings = settings.copy(assistiveTouchEnabled = it); settingsStore.save(settings)
-                            if (it) {
-                                // vc132 POKE (user, 29/10: enable showed neither opener):
-                                // the vc126 guard only started the service when it was
-                                // NOT running, so re-enabling while the (sticky)
-                                // service was already alive never re-ran tryShow -
-                                // and on a static emulator cover there is no later
-                                // display/screen event to bring the opener back.
-                                // startForegroundService on an already-running service
-                                // is harmless: it just delivers onStartCommand, which
-                                // re-runs tryShow with fresh settings. So always poke
-                                // on enable, never guard.
-                                ContextCompat.startForegroundService(context,
-                                    Intent(context, CoverForegroundService::class.java))
-                                statusVersion++
-                            } else {
-                                // vc132: OFF hides BOTH openers, not just the bubble -
-                                // the old code left the swipe bar visible in bar mode.
-                                com.cuong.cflip.cover.CoverAssistiveTouchManager.hide()
-                                com.cuong.cflip.cover.CoverSwipeIndicatorManager.hide()
-                                // vc133: stats recompute at once on toggle-off too
-                                // (the manual refresh button is gone).
-                                statusVersion++
+                        // Master toggle header
+                        val togglePress = remember { MutableInteractionSource() }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .pressScale(togglePress, pressedScale = 0.98f)
+                                .clickable(interactionSource = togglePress, indication = LocalIndication.current) {
+                                    val next = !settings.assistiveTouchEnabled
+                                    settings = settings.copy(assistiveTouchEnabled = next)
+                                    settingsStore.save(settings)
+                                    if (next) {
+                                        ContextCompat.startForegroundService(
+                                            context,
+                                            Intent(context, CoverForegroundService::class.java),
+                                        )
+                                    } else {
+                                        com.cuong.cflip.cover.CoverAssistiveTouchManager.hide()
+                                        com.cuong.cflip.cover.CoverSwipeIndicatorManager.hide()
+                                    }
+                                    statusVersion++
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            FeatureIconBadge(
+                                icon = Icons.Rounded.TouchApp,
+                                tint = CFlipColors.Accent,
+                                size = 40.dp,
+                                iconSize = 20.dp,
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    "Quick Panel màn hình ngoài",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CFlipColors.TextPrimary,
+                                )
+                                Text(
+                                    if (settings.assistiveTouchEnabled) "Đang bật trên màn hình phụ"
+                                    else "Đang tắt · Chạm để kích hoạt",
+                                    fontSize = 12.sp,
+                                    color = CFlipColors.TextSecondary,
+                                )
                             }
+                            CFlipSwitch(
+                                checked = settings.assistiveTouchEnabled,
+                                onCheckedChange = { on ->
+                                    settings = settings.copy(assistiveTouchEnabled = on)
+                                    settingsStore.save(settings)
+                                    if (on) {
+                                        ContextCompat.startForegroundService(
+                                            context,
+                                            Intent(context, CoverForegroundService::class.java),
+                                        )
+                                    } else {
+                                        com.cuong.cflip.cover.CoverAssistiveTouchManager.hide()
+                                        com.cuong.cflip.cover.CoverSwipeIndicatorManager.hide()
+                                    }
+                                    statusVersion++
+                                },
+                            )
                         }
-                        var openModeExpanded by remember { mutableStateOf(false) }
+
                         var bubbleMenuExpanded by remember { mutableStateOf<String?>(null) }
-                        // qp-outer-anim
+
                         AnimatedVisibility(
                             visible = settings.assistiveTouchEnabled,
-                            enter = expandVertically(animationSpec = tween(300)) + fadeIn(animationSpec = tween(200)),
-                            exit = shrinkVertically(animationSpec = tween(300)) + fadeOut(animationSpec = tween(200)),
+                            enter = expandVertically(tween(280)) + fadeIn(tween(180)),
+                            exit = shrinkVertically(tween(260)) + fadeOut(tween(160)),
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                // vc120 QUICK PANEL OPEN MODE (user,
-                                // 28/10): Quick Panel is NOT a bubble
-                                // action anymore - it is a feature
-                                // with two open modes (the reference app gb):
-                                // AssistiveTouch bubble or Swipe
-                                // indicator bar.
-                                OpenModeRow("Mở panel bằng", settings.panelOpenMode,
-                                    expanded = openModeExpanded,
-                                    onExpand = { openModeExpanded = true },
-                                    onDismiss = { openModeExpanded = false },
-                                    onSelect = { m ->
-                                        settings = settings.copy(panelOpenMode = m); settingsStore.save(settings); openModeExpanded = false
-                                        // vc132 POKE (see toggle above): re-show the opener
-                                        // for the new mode at once when Quick Panel is on.
-                                        if (settings.assistiveTouchEnabled) ContextCompat.startForegroundService(context,
-                                            Intent(context, CoverForegroundService::class.java))
-                                    })
-                                Text("Thanh nhỏ ở cạnh màn hình ngoài, chạm giống hệt bong bóng. Kéo ngang đổi cạnh, kéo dọc dời thanh, kéo không mở panel; chọn Thanh Vuốt thì bong bóng ẩn đi và ngược lại.",
-                                    fontSize = 12.sp, color = CFlipColors.TextSecondary)
-                                // vc136 SYNC: size + auto-dim are shared by both openers -
-                                // they sit outside the bubble-only block, so changing
-                                // them in either mode applies to bubble AND bar.
-                                Row(modifier = Modifier.fillMaxWidth().clip(CircleShape).background(CFlipColors.Bg).padding(4.dp)) {
-                                    for ((size, label) in listOf(0 to "Nhỏ", 1 to "Vừa", 2 to "Lớn")) {
-                                        val selected = settings.assistiveTouchSize == size
-                                        Box(modifier = Modifier.weight(1f).clip(CircleShape)
-                                            .background(if (selected) CFlipColors.Accent else Color.Transparent)
-                                            .clickable {
+                                HorizontalDivider(color = CFlipColors.CardDivider)
+
+                                // Visual 2-card opener mode selector
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        "Kiểu mở panel",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = CFlipColors.TextSecondary,
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        OpenerModeCard(
+                                            icon = Icons.Rounded.RadioButtonChecked,
+                                            title = "AssistiveTouch",
+                                            subtitle = "Bong bóng nổi",
+                                            selected = settings.panelOpenMode == PanelOpenMode.ASSISTIVE_TOUCH,
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            settings = settings.copy(panelOpenMode = PanelOpenMode.ASSISTIVE_TOUCH)
+                                            settingsStore.save(settings)
+                                            if (settings.assistiveTouchEnabled) {
+                                                ContextCompat.startForegroundService(
+                                                    context,
+                                                    Intent(context, CoverForegroundService::class.java),
+                                                )
+                                            }
+                                        }
+                                        OpenerModeCard(
+                                            icon = Icons.Rounded.SwipeUp,
+                                            title = "Thanh Vuốt",
+                                            subtitle = "Cạnh màn hình",
+                                            selected = settings.panelOpenMode == PanelOpenMode.SWIPE_INDICATOR,
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            settings = settings.copy(panelOpenMode = PanelOpenMode.SWIPE_INDICATOR)
+                                            settingsStore.save(settings)
+                                            if (settings.assistiveTouchEnabled) {
+                                                ContextCompat.startForegroundService(
+                                                    context,
+                                                    Intent(context, CoverForegroundService::class.java),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = if (settings.panelOpenMode == PanelOpenMode.SWIPE_INDICATOR) {
+                                            "Kéo ngang đổi cạnh, kéo dọc dời vị trí; chạm theo cử chỉ bên dưới."
+                                        } else {
+                                            "Kéo thả tự do quanh viền màn hình ngoài, tự nhớ vị trí."
+                                        },
+                                        fontSize = 11.sp,
+                                        color = CFlipColors.TextFaint,
+                                        lineHeight = 15.sp,
+                                    )
+                                }
+
+                                // Size selector
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        "Kích thước nút mở",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = CFlipColors.TextSecondary,
+                                    )
+                                    val trackShape = RoundedCornerShape(16.dp)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(trackShape)
+                                            .background(CFlipColors.Surface2)
+                                            .border(1.dp, CFlipColors.CardStroke, trackShape)
+                                            .padding(4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        for ((size, label) in listOf(0 to "Nhỏ", 1 to "Vừa", 2 to "Lớn")) {
+                                            SegmentedPill(
+                                                label = label,
+                                                selected = settings.assistiveTouchSize == size,
+                                                modifier = Modifier.weight(1f),
+                                            ) {
                                                 settings = settings.copy(assistiveTouchSize = size)
                                                 settingsStore.save(settings)
-                                                // vc133 SIZE LIVE (user, 29/10: size picks
-                                                // did nothing): show() sizes the button once
-                                                // at creation, and while the bubble was up the
-                                                // service guard returned early, so a new size
-                                                // never took effect. Hide the opener and poke
-                                                // the service: tryShow re-shows it at the
-                                                // new size right away.
                                                 if (settings.assistiveTouchEnabled) {
                                                     com.cuong.cflip.cover.CoverAssistiveTouchManager.hide()
                                                     com.cuong.cflip.cover.CoverSwipeIndicatorManager.hide()
-                                                    ContextCompat.startForegroundService(context,
-                                                        Intent(context, CoverForegroundService::class.java))
+                                                    ContextCompat.startForegroundService(
+                                                        context,
+                                                        Intent(context, CoverForegroundService::class.java),
+                                                    )
                                                 }
                                             }
-                                            .padding(vertical = 12.dp).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                                            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                                                color = if (selected) CFlipColors.AccentDark else CFlipColors.TextSecondary)
                                         }
                                     }
                                 }
+
+                                // Auto-dim switch
                                 HubSwitch("Tự mờ sau 2.5s không chạm", settings.assistiveTouchAutoDim) {
-                                    settings = settings.copy(assistiveTouchAutoDim = it); settingsStore.save(settings)
-                                    // vc136 SYNC: re-show both openers at once so the bar
-                                    // follows the same auto-dim switch as the bubble.
+                                    settings = settings.copy(assistiveTouchAutoDim = it)
+                                    settingsStore.save(settings)
                                     if (settings.assistiveTouchEnabled) {
                                         com.cuong.cflip.cover.CoverAssistiveTouchManager.hide()
                                         com.cuong.cflip.cover.CoverSwipeIndicatorManager.hide()
-                                        ContextCompat.startForegroundService(context,
-                                            Intent(context, CoverForegroundService::class.java))
+                                        ContextCompat.startForegroundService(
+                                            context,
+                                            Intent(context, CoverForegroundService::class.java),
+                                        )
                                     }
                                 }
-                                // vc138 SYNC (user, 29/10: the bar is only a style,
-                                // not an independent function): touch actions now
-                                // apply to BOTH openers, so this block is shown
-                                // in both modes instead of bubble-only.
-                                // vc117 DROPDOWN (user, 27/10):
-                                // tap-to-cycle rows were easy to
-                                // overshoot (e.g. cycling past to
-                                // NONE, then long-press looked dead).
-                                // Each row now opens a dropdown with
-                                // all 5 actions, so the choice is
-                                // visible before it is made. Defaults:
-                                // tap = Home, double-tap = Full panel,
-                                // long-press = Recents.
-                                // vc138 SYNC: these rows now apply to both openers -
-                                // the bar is only a style, not an independent function.
-                                Text("Thay đổi hành vi AssistiveTouch",
-                                    fontSize = 13.sp, color = CFlipColors.TextPrimary)
-                                BubbleActionRow("Chạm 1 lần", settings.bubbleTapAction,
-                                    expanded = bubbleMenuExpanded == "tap",
-                                    onExpand = { bubbleMenuExpanded = "tap" },
-                                    onDismiss = { if (bubbleMenuExpanded == "tap") bubbleMenuExpanded = null },
-                                    onSelect = { a -> settings = settings.copy(bubbleTapAction = a); settingsStore.save(settings); bubbleMenuExpanded = null })
-                                BubbleActionRow("Chạm 2 lần", settings.bubbleDoubleTapAction,
-                                    expanded = bubbleMenuExpanded == "double",
-                                    onExpand = { bubbleMenuExpanded = "double" },
-                                    onDismiss = { if (bubbleMenuExpanded == "double") bubbleMenuExpanded = null },
-                                    onSelect = { a -> settings = settings.copy(bubbleDoubleTapAction = a); settingsStore.save(settings); bubbleMenuExpanded = null })
-                                BubbleActionRow("Giữ lâu", settings.bubbleLongPressAction,
-                                    expanded = bubbleMenuExpanded == "long",
-                                    onExpand = { bubbleMenuExpanded = "long" },
-                                    onDismiss = { if (bubbleMenuExpanded == "long") bubbleMenuExpanded = null },
-                                    onSelect = { a -> settings = settings.copy(bubbleLongPressAction = a); settingsStore.save(settings); bubbleMenuExpanded = null })
+
+                                // Gesture bindings grouped cleanly
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        "Hành vi cử chỉ",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = CFlipColors.TextSecondary,
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(CFlipColors.Surface2)
+                                            .border(1.dp, CFlipColors.CardStroke, RoundedCornerShape(16.dp)),
+                                    ) {
+                                        BubbleActionRow(
+                                            label = "Chạm 1 lần",
+                                            cur = settings.bubbleTapAction,
+                                            expanded = bubbleMenuExpanded == "tap",
+                                            onExpand = { bubbleMenuExpanded = "tap" },
+                                            onDismiss = { if (bubbleMenuExpanded == "tap") bubbleMenuExpanded = null },
+                                            onSelect = { a ->
+                                                settings = settings.copy(bubbleTapAction = a)
+                                                settingsStore.save(settings)
+                                                bubbleMenuExpanded = null
+                                            },
+                                        )
+                                        HorizontalDivider(color = CFlipColors.CardDivider)
+                                        BubbleActionRow(
+                                            label = "Chạm 2 lần",
+                                            cur = settings.bubbleDoubleTapAction,
+                                            expanded = bubbleMenuExpanded == "double",
+                                            onExpand = { bubbleMenuExpanded = "double" },
+                                            onDismiss = { if (bubbleMenuExpanded == "double") bubbleMenuExpanded = null },
+                                            onSelect = { a ->
+                                                settings = settings.copy(bubbleDoubleTapAction = a)
+                                                settingsStore.save(settings)
+                                                bubbleMenuExpanded = null
+                                            },
+                                        )
+                                        HorizontalDivider(color = CFlipColors.CardDivider)
+                                        BubbleActionRow(
+                                            label = "Giữ lâu",
+                                            cur = settings.bubbleLongPressAction,
+                                            expanded = bubbleMenuExpanded == "long",
+                                            onExpand = { bubbleMenuExpanded = "long" },
+                                            onDismiss = { if (bubbleMenuExpanded == "long") bubbleMenuExpanded = null },
+                                            onSelect = { a ->
+                                                settings = settings.copy(bubbleLongPressAction = a)
+                                                settingsStore.save(settings)
+                                                bubbleMenuExpanded = null
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+
+        // 6. SYSTEM PERMISSIONS CARD
+        EnterSection(index = 5, entered = entered, reduced = reducedMotion) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SectionHeader("QUYỀN HỆ THỐNG", modifier = Modifier.weight(1f))
+                    StatusBadgePill(
+                        text = if (statuses.requiredCount == 3) "Đủ 3/3" else "Thiếu ${3 - statuses.requiredCount}",
+                        color = if (statuses.requiredCount == 3) CFlipColors.Accent else CFlipColors.Warning,
+                    )
+                }
+                GlassCard(modifier = Modifier.fillMaxWidth(), compact = true) {
+                    Column {
+                        PermissionRow(
+                            icon = Icons.Rounded.Notifications,
+                            label = "Truy cập thông báo",
+                            hint = "Đọc & trả lời tin nhắn trên cover",
+                            granted = statuses.notifications,
+                            optional = false,
+                        ) { openNotificationSettings() }
+                        HorizontalDivider(color = CFlipColors.CardDivider)
+                        PermissionRow(
+                            icon = Icons.Rounded.AccessibilityNew,
+                            label = "Trợ năng (Accessibility)",
+                            hint = "Khóa máy, Gần đây, nút Home trên cover",
+                            granted = statuses.accessibility,
+                            optional = false,
+                        ) { openAccessibilitySettings() }
+                        HorizontalDivider(color = CFlipColors.CardDivider)
+                        PermissionRow(
+                            icon = Icons.Rounded.Layers,
+                            label = "Hiển thị trên ứng dụng khác",
+                            hint = "Hiển thị Quick Panel & AssistiveTouch",
+                            granted = statuses.overlay,
+                            optional = false,
+                        ) { openOverlaySettings() }
+                        HorizontalDivider(color = CFlipColors.CardDivider)
+                        PermissionRow(
+                            icon = Icons.Rounded.QueryStats,
+                            label = "Usage Access",
+                            hint = "Đầy đủ danh sách ứng dụng mở gần đây",
+                            granted = statuses.usageAccess,
+                            optional = true,
+                        ) { QuickControls.openUsageAccessSettings(context) }
+                    }
                 }
             }
-
-            Spacer(Modifier.height(8.dp))
         }
+
+        Spacer(Modifier.height(12.dp))
+    }
 }
 
 private data class MainStatuses(
@@ -841,31 +1073,6 @@ private fun isServiceRunning(context: Context, cls: Class<*>): Boolean {
         .getOrNull()?.any { it.service.className == cls.name } == true
 }
 
-// vc121 ISLAND: one feature group = one
-// island - a small caps label 8dp above a
-// rounded card, same card style as the
-// existing Widget / Permissions / Service
-// islands. Callers pass their own inner
-// Column so row spacing stays as before.
-// vc257: the island card is a GlassCard now
-// (was a solid gradient + 20dp corners) so
-// it reads as glass on the flat background.
-@Composable
-private fun Island(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(title)
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            content()
-        }
-    }
-}
-
-// vc244 ENTRANCE (UI/UX Pro Max): one hub section fades in and rises
-// 24px, each 40ms after the previous one (the hero also scales from
-// 0.96). Runs once per app launch (the `entered` flag is remembered
-// above the early returns); reduced motion renders the end state with
-// no animation. Only alpha / offset / scale are animated — never
-// width or height.
 @Composable
 private fun EnterSection(
     index: Int,
@@ -875,7 +1082,7 @@ private fun EnterSection(
     content: @Composable () -> Unit,
 ) {
     if (reduced) { content(); return }
-    val delay = minOf(index, 6) * 40
+    val delay = minOf(index, 6) * 35
     AnimatedVisibility(
         visible = entered,
         enter = fadeIn(animationSpec = tween(CFlipMotion.MediumMs, delayMillis = delay)) +
@@ -885,137 +1092,320 @@ private fun EnterSection(
     ) { content() }
 }
 
-// vc254 GROUP LABEL (fix: used by the two hub groups but never
-// defined — the build would fail on an unresolved reference):
-// a group header above a cluster of islands (TRẠNG THÁI /
-// MÀN HÌNH NGOÀI) — same 11sp caps as SectionLabel, with a mint
-// dot so a group reads as a group, not another island.
 @Composable
-private fun GroupLabel(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(modifier = Modifier.size(6.dp).clip(CircleShape)
-            .background(CFlipColors.Accent))
-        Text(text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            color = CFlipColors.TextFaint, letterSpacing = 1.4.sp)
+private fun TelemetryTile(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    ok: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val tint = if (ok) CFlipColors.Accent else CFlipColors.Warning
+    val pressSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(16.dp)
+    var m = modifier
+        .clip(shape)
+        .background(CFlipColors.Surface2.copy(alpha = if (CFlipColors.IsDark) 0.85f else 0.72f))
+        .border(1.dp, if (ok) CFlipColors.CardStroke else tint.copy(alpha = 0.35f), shape)
+    if (onClick != null) {
+        m = m.pressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onClick() }
     }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-        color = CFlipColors.TextFaint, letterSpacing = 1.4.sp)
-}
-
-@Composable
-private fun StatColumn(label: String, value: String, ok: Boolean, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(modifier = Modifier.height(32.dp), contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(modifier = Modifier.size(6.dp).clip(CircleShape)
-                    .background(if (ok) CFlipColors.Accent else CFlipColors.TextFaint))
-                Text(label, fontSize = 12.sp, color = CFlipColors.TextSecondary,
-                    maxLines = 2, textAlign = TextAlign.Center)
-            }
+    Column(
+        modifier = m.padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+            Text(
+                label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = CFlipColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        // vc248: the value crossfades when it changes (permission
-        // granted, service started) instead of swapping instantly.
         AnimatedContent(
             targetState = value,
             transitionSpec = {
-                fadeIn(animationSpec = tween(CFlipMotion.FastMs)) togetherWith
-                    fadeOut(animationSpec = tween(CFlipMotion.FastMs))
+                fadeIn(tween(CFlipMotion.FastMs)) togetherWith fadeOut(tween(CFlipMotion.FastMs))
             },
-            label = "statValue",
+            label = "telemetryVal",
         ) { v ->
-            Text(v, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                color = CFlipColors.TextPrimary, textAlign = TextAlign.Center)
+            Text(
+                v,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (ok) CFlipColors.TextPrimary else tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 @Composable
-private fun PermissionRow(label: String, granted: Boolean, onOpen: () -> Unit) {
+private fun BentoTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    footer: @Composable () -> Unit,
+) {
     val pressSource = remember { MutableInteractionSource() }
-    Row(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .pressScale(pressSource)
-        .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onOpen() }
-        .padding(vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.size(22.dp).clip(CircleShape)
-            .background(if (granted) CFlipColors.Accent.copy(alpha = 0.18f) else Color.Transparent)
-            .border(1.dp, if (granted) CFlipColors.Accent else CFlipColors.CardStroke, CircleShape),
-            contentAlignment = Alignment.Center) {
-            if (granted) Text("✓", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CFlipColors.Accent)
-        }
-        Text(label, fontSize = 14.sp, color = CFlipColors.TextPrimary,
-            modifier = Modifier.weight(1f).padding(start = 12.dp))
-        Text(if (granted) "Đã cấp" else "Chưa cấp", fontSize = 12.sp,
-            color = if (granted) CFlipColors.TextSecondary else CFlipColors.Danger)
-        Text("  ›", fontSize = 16.sp, color = CFlipColors.TextFaint)
-    }
-}
-
-// vc117: one bubble-action row with a dropdown
-// menu (top-level @Composable, like HubSwitch).
-// vc248: press scale on the row (same source as the ripple) —
-// before, the row only had a ripple and no scale feedback.
-@Composable
-private fun BubbleActionRow(label: String, cur: Int, expanded: Boolean, onExpand: () -> Unit, onDismiss: () -> Unit, onSelect: (Int) -> Unit) {
-    val pressSource = remember { MutableInteractionSource() }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .background(CFlipColors.Bg)
+    val hapticView = LocalView.current
+    val shape = RoundedCornerShape(22.dp)
+    val shadowColor = LocalCFlipScheme.current.shadow
+    val tintBrush = Brush.linearGradient(
+        listOf(
+            accent.copy(alpha = if (CFlipColors.IsDark) 0.14f else 0.08f),
+            Color.Transparent,
+        )
+    )
+    Box(
+        modifier = modifier
+            .heightIn(min = 148.dp)
+            .shadow(if (CFlipColors.IsDark) 6.dp else 4.dp, shape, ambientColor = shadowColor, spotColor = shadowColor)
+            .clip(shape)
+            .background(CFlipColors.CardFill)
+            .background(tintBrush)
+            .border(1.dp, accent.copy(alpha = if (CFlipColors.IsDark) 0.24f else 0.18f), shape)
             .pressScale(pressSource)
-            .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onExpand() }
-            .padding(horizontal = 12.dp, vertical = 12.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontSize = 13.sp, color = CFlipColors.TextSecondary,
-                modifier = Modifier.weight(1f))
-            Text(com.cuong.cflip.data.BubbleActions.label(cur),
-                fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                color = CFlipColors.Accent)
-            Text("  \u25BE", fontSize = 13.sp, color = CFlipColors.TextSecondary)
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismiss,
-            modifier = Modifier.border(1.dp, CFlipColors.CardStroke, RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
-            containerColor = CFlipColors.Surface,
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current) {
+                hapticView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                onClick()
+            }
+            .padding(15.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            com.cuong.cflip.data.BubbleActions.all.forEach { action ->
-                DropdownMenuItem(
-                    text = { Text(com.cuong.cflip.data.BubbleActions.label(action),
-                        color = if (action == cur) CFlipColors.Accent else CFlipColors.TextPrimary,
-                        fontWeight = if (action == cur) FontWeight.SemiBold else FontWeight.Normal) },
-                    onClick = { onSelect(action); onDismiss() }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                FeatureIconBadge(icon = icon, tint = accent, size = 40.dp, iconSize = 20.dp)
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = CFlipColors.TextFaint,
+                    modifier = Modifier.size(20.dp),
                 )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CFlipColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    fontSize = 12.sp,
+                    color = CFlipColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            footer()
+        }
+    }
+}
+
+@Composable
+private fun RecentMiniIcons(recentApps: List<AppInfo>) {
+    if (recentApps.isEmpty()) {
+        Text(
+            "Mở nhanh từ đây",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = CFlipColors.TextFaint,
+        )
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            recentApps.take(4).forEach { app ->
+                AppIcon(app.icon, sizeDp = 22)
             }
         }
     }
 }
 
-// vc120: open-mode row, same dropdown pattern
-// as BubbleActionRow, for PanelOpenMode.
-// vc248: press scale on the row, like BubbleActionRow above.
 @Composable
-private fun OpenModeRow(label: String, cur: Int, expanded: Boolean, onExpand: () -> Unit, onDismiss: () -> Unit, onSelect: (Int) -> Unit) {
+private fun OpenerModeCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val pressSource = remember { MutableInteractionSource() }
+    val hapticView = LocalView.current
+    val bg by animateColorAsState(
+        targetValue = if (selected) CFlipColors.AccentDeep else CFlipColors.Surface2,
+        animationSpec = tween(CFlipMotion.FastMs),
+        label = "openerBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) CFlipColors.Accent else CFlipColors.CardStroke,
+        animationSpec = tween(CFlipMotion.FastMs),
+        label = "openerBorder",
+    )
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(bg)
+            .border(if (selected) 1.5.dp else 1.dp, borderColor, shape)
+            .pressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current) {
+                hapticView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                onClick()
+            }
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (selected) CFlipColors.Accent else CFlipColors.TextSecondary,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = CFlipColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                subtitle,
+                fontSize = 11.sp,
+                color = if (selected) CFlipColors.Accent else CFlipColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionRow(
+    icon: ImageVector,
+    label: String,
+    hint: String,
+    granted: Boolean,
+    optional: Boolean,
+    onOpen: () -> Unit,
+) {
+    val pressSource = remember { MutableInteractionSource() }
+    val statusColor = when {
+        granted -> CFlipColors.Accent
+        optional -> CFlipColors.TextSecondary
+        else -> CFlipColors.Warning
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .pressScale(pressSource, pressedScale = 0.98f)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onOpen() }
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FeatureIconBadge(icon = icon, tint = statusColor, size = 38.dp, iconSize = 19.dp)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                label,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = CFlipColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                hint,
+                fontSize = 11.sp,
+                color = CFlipColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        StatusBadgePill(
+            text = when {
+                granted -> "Đã cấp"
+                optional -> "Tùy chọn"
+                else -> "Cần cấp"
+            },
+            color = statusColor,
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = CFlipColors.TextFaint,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun BubbleActionRow(
+    label: String,
+    cur: Int,
+    expanded: Boolean,
+    onExpand: () -> Unit,
+    onDismiss: () -> Unit,
+    onSelect: (Int) -> Unit,
+) {
     val pressSource = remember { MutableInteractionSource() }
     Box(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .background(CFlipColors.Bg)
-            .pressScale(pressSource)
-            .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onExpand() }
-            .padding(horizontal = 12.dp, vertical = 12.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontSize = 13.sp, color = CFlipColors.TextSecondary,
-                modifier = Modifier.weight(1f))
-            Text(com.cuong.cflip.data.PanelOpenMode.label(cur),
-                fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                color = CFlipColors.Accent)
-            Text("  \u25BE", fontSize = 13.sp, color = CFlipColors.TextSecondary)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .pressScale(pressSource, pressedScale = 0.98f)
+                .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onExpand() }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = CFlipColors.TextPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                BubbleActions.label(cur),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = CFlipColors.Accent,
+            )
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = CFlipColors.TextSecondary,
+                modifier = Modifier.size(18.dp),
+            )
         }
         DropdownMenu(
             expanded = expanded,
@@ -1024,12 +1414,16 @@ private fun OpenModeRow(label: String, cur: Int, expanded: Boolean, onExpand: ()
             shape = RoundedCornerShape(16.dp),
             containerColor = CFlipColors.Surface,
         ) {
-            com.cuong.cflip.data.PanelOpenMode.all.forEach { mode ->
+            BubbleActions.all.forEach { action ->
                 DropdownMenuItem(
-                    text = { Text(com.cuong.cflip.data.PanelOpenMode.label(mode),
-                        color = if (mode == cur) CFlipColors.Accent else CFlipColors.TextPrimary,
-                        fontWeight = if (mode == cur) FontWeight.SemiBold else FontWeight.Normal) },
-                    onClick = { onSelect(mode); onDismiss() }
+                    text = {
+                        Text(
+                            BubbleActions.label(action),
+                            color = if (action == cur) CFlipColors.Accent else CFlipColors.TextPrimary,
+                            fontWeight = if (action == cur) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = { onSelect(action); onDismiss() },
                 )
             }
         }
@@ -1038,20 +1432,24 @@ private fun OpenModeRow(label: String, cur: Int, expanded: Boolean, onExpand: ()
 
 @Composable
 private fun HubSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    // vc248: the whole row toggles (not just the switch) and the row
-    // is 48dp — same pattern as SettingsScreen's SwitchRow. Before,
-    // tapping the label did nothing.
     val pressSource = remember { MutableInteractionSource() }
-    Row(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .pressScale(pressSource)
-        .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onChange(!checked) }
-        .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 14.sp, color = CFlipColors.TextPrimary, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = CFlipColors.AccentDark,
-                checkedTrackColor = CFlipColors.Accent,
-            ))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .pressScale(pressSource, pressedScale = 0.98f)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onChange(!checked) }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = CFlipColors.TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        CFlipSwitch(checked = checked, onCheckedChange = onChange)
     }
 }

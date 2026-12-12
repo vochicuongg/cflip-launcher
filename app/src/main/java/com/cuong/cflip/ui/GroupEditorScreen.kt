@@ -21,20 +21,36 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -365,28 +381,34 @@ fun GroupEditorScreen(onBack: () -> Unit) {
         modifier = Modifier.fillMaxSize()
             .background(CFlipColors.Bg)
             .statusBarsPadding()
-            .padding(16.dp)
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 14.dp)
     ) {
-        TextButton(
-            onClick = {
+        val barTitle = when {
+            showTrashPage -> "Thùng rác"
+            editingAuto != null -> editingAuto?.title ?: "Nhóm mặc định"
+            editing != null -> draftTitle.ifBlank { "Sửa nhóm" }
+            else -> "Nhóm ứng dụng"
+        }
+        val barSubtitle = when {
+            showTrashPage -> "${trashEntries.size} nhóm đã xóa"
+            inEditor -> "${draftOrder.size} ứng dụng trong nhóm"
+            else -> "${displayEntries.size} nhóm · đồng bộ panel & widget"
+        }
+        CFlipTopBar(
+            title = barTitle,
+            subtitle = barSubtitle,
+            onBack = {
                 if (showTrashPage) showTrashPage = false
                 else if (inEditor) closeEditor(false)
                 else onBack()
             },
-            modifier = Modifier.align(Alignment.Start).heightIn(min = 48.dp),
-        ) {
-            Text("← Quay lại", color = CFlipColors.Accent)
-        }
+            trailing = if (!showTrashPage && !inEditor && trashEntries.isNotEmpty()) {
+                { StatusBadgePill(text = "${trashEntries.size} rác", color = CFlipColors.Danger) }
+            } else null,
+        )
         if (showTrashPage) {
-            EnterItem(index = 0, entered = entered, reduced = reduced) {
-                Text(
-                    "Thùng rác",
-                    color = CFlipColors.TextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             // Preview members ignoring the deleted filter, so a
             // trashed default shows what restoring would bring
             // back (its override, or its computed members).
@@ -394,21 +416,17 @@ fun GroupEditorScreen(onBack: () -> Unit) {
                 apps, groups, emptySet(), overrides, autoOrder, unified,
             ).first.associateBy { it.id }
             if (trashEntries.isEmpty()) {
-                // vc248: empty trash is a centred card, not a bare line.
-                GlassCard(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            "Chưa có nhóm nào trong thùng rác.",
-                            color = CFlipColors.TextSecondary,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    EmptyState(
+                        icon = Icons.Rounded.DeleteOutline,
+                        title = "Thùng rác trống",
+                        hint = "Nhóm bạn xóa sẽ nằm ở đây để khôi phục hoặc xóa hẳn.",
+                    )
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(trashEntries, key = { it }) { entry ->
                         val customGroup = if (entry.startsWith("c:")) {
@@ -423,98 +441,106 @@ fun GroupEditorScreen(onBack: () -> Unit) {
                                 apps.firstOrNull { it.packageName == pkg }
                             }
                             val installed = members.size
-                            Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    GroupIconPreview(members)
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            g.title,
-                                            color = CFlipColors.TextPrimary,
-                                            fontSize = 15.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            "Đã xóa — $installed ứng dụng",
-                                            color = CFlipColors.TextSecondary,
-                                            fontSize = 12.sp,
-                                        )
+                            GlassCard(modifier = Modifier.fillMaxWidth(), compact = true, cornerRadius = 18.dp) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        GroupIconPreview(members)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                g.title,
+                                                color = CFlipColors.TextPrimary,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                "Đã xóa · $installed ứng dụng",
+                                                color = CFlipColors.TextSecondary,
+                                                fontSize = 12.sp,
+                                            )
+                                        }
                                     }
-                                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                                        persistDeleted(deletedSections - ("custom:" + g.id))
-                                    }) {
-                                        Text("Khôi phục", color = CFlipColors.Accent, fontSize = 13.sp)
-                                    }
-                                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                                        persist(groups.filter { it.id != g.id })
-                                        persistUnified(unified.filter { it != entry })
-                                        persistDeleted(deletedSections - ("custom:" + g.id))
-                                    }) {
-                                        Text("Xóa hẳn", color = CFlipColors.Danger, fontSize = 13.sp)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        CFlipSecondaryButton(
+                                            text = "Khôi phục",
+                                            icon = Icons.Rounded.Restore,
+                                            tint = CFlipColors.Accent,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                persistDeleted(deletedSections - ("custom:" + g.id))
+                                            },
+                                        )
+                                        CFlipSecondaryButton(
+                                            text = "Xóa hẳn",
+                                            icon = Icons.Rounded.DeleteOutline,
+                                            tint = CFlipColors.Danger,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                persist(groups.filter { it.id != g.id })
+                                                persistUnified(unified.filter { it != entry })
+                                                persistDeleted(deletedSections - ("custom:" + g.id))
+                                            },
+                                        )
                                     }
                                 }
-                                HorizontalDivider(color = CFlipColors.CardStroke, thickness = 1.dp)
                             }
                         } else if (autoGroup != null) {
                             val ag = autoGroup
                             val members = trashPreview["auto:" + ag.name]?.members ?: emptyList()
                             val count = members.size
-                            Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    GroupIconPreview(members)
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            ag.title,
-                                            color = CFlipColors.TextPrimary,
-                                            fontSize = 15.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            "Đã xóa — $count ứng dụng",
-                                            color = CFlipColors.TextSecondary,
-                                            fontSize = 12.sp,
-                                        )
+                            GlassCard(modifier = Modifier.fillMaxWidth(), compact = true, cornerRadius = 18.dp) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        GroupIconPreview(members)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                ag.title,
+                                                color = CFlipColors.TextPrimary,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                "Đã xóa · $count ứng dụng",
+                                                color = CFlipColors.TextSecondary,
+                                                fontSize = 12.sp,
+                                            )
+                                        }
                                     }
-                                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                                        persistDeleted(deletedSections - ("auto:" + ag.name))
-                                    }) {
-                                        Text("Khôi phục", color = CFlipColors.Accent, fontSize = 13.sp)
-                                    }
-                                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                                        // vc168 COMPLETE DELETE, now
-                                        // from trash: purge order,
-                                        // override and hidden flag,
-                                        // but KEEP the tombstone.
-                                        // vc166/167 dropped it here,
-                                        // so the missing-append
-                                        // resurrected the group and
-                                        // Xóa hẳn looked broken.
-                                        // Defaults always exist in
-                                        // the enum, so the tombstone
-                                        // is the only thing keeping
-                                        // a purged default gone;
-                                        // trashEntries only lists
-                                        // defaults whose order entry
-                                        // still exists, so this row
-                                        // leaves trash for good.
-                                        persistDeleted(deletedSections + ("auto:" + ag.name))
-                                        persistUnified(unified.filter { it != entry })
-                                        persistOverrides(overrides - ag.name)
-                                        persistHidden(hiddenAuto - ag.name)
-                                    }) {
-                                        Text("Xóa hẳn", color = CFlipColors.Danger, fontSize = 13.sp)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        CFlipSecondaryButton(
+                                            text = "Khôi phục",
+                                            icon = Icons.Rounded.Restore,
+                                            tint = CFlipColors.Accent,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                persistDeleted(deletedSections - ("auto:" + ag.name))
+                                            },
+                                        )
+                                        CFlipSecondaryButton(
+                                            text = "Xóa hẳn",
+                                            icon = Icons.Rounded.DeleteOutline,
+                                            tint = CFlipColors.Danger,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                persistDeleted(deletedSections + ("auto:" + ag.name))
+                                                persistUnified(unified.filter { it != entry })
+                                                persistOverrides(overrides - ag.name)
+                                                persistHidden(hiddenAuto - ag.name)
+                                            },
+                                        )
                                     }
                                 }
-                                HorizontalDivider(color = CFlipColors.CardStroke, thickness = 1.dp)
                             }
                         }
                     }
@@ -522,47 +548,29 @@ fun GroupEditorScreen(onBack: () -> Unit) {
             }
         } else if (editing == null && editingAuto == null) {
             EnterItem(index = 0, entered = entered, reduced = reduced) {
-                Column {
-                    Text(
-                        "Nhóm tùy chỉnh",
-                        color = CFlipColors.TextPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Thứ tự này hiện ở cả panel lẫn widget Samsung. Bấm ↑ ↓ để đổi vị trí; xóa nhóm không xóa app.",
-                        color = CFlipColors.TextSecondary,
-                        fontSize = 12.sp,
-                    )
-                }
+                Text(
+                    "Dùng mũi tên để sắp xếp thứ tự trên Quick Panel và widget Samsung. Xóa nhóm không gỡ ứng dụng.",
+                    color = CFlipColors.TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            // Effective members ignoring the hidden filter, so a
-            // deleted default group still previews the icons it
-            // would restore — via the same sections() merge the
-            // panel and widget use, so the preview never diverges.
+            Spacer(Modifier.height(10.dp))
             val sectionsMap = CustomGroupStore.sections(
                 apps, groups, emptySet(), overrides, autoOrder, unified, deletedSections,
             ).first.associateBy { it.id }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (displayEntries.isEmpty()) {
-                    // vc248: an empty group list shows a hint card, not
-                    // a blank list (the footer below still offers Thêm nhóm).
                     item {
-                        GlassCard(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                "Chưa có nhóm nào. Bấm “＋ Thêm nhóm” ở dưới để tạo nhóm đầu tiên.",
-                                color = CFlipColors.TextSecondary,
-                                fontSize = 12.sp,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                            )
-                        }
+                        EmptyState(
+                            icon = Icons.Rounded.Add,
+                            title = "Chưa có nhóm nào",
+                            hint = "Bấm “Tạo nhóm mới” bên dưới để tạo thư mục đầu tiên.",
+                        )
                     }
                 }
                 itemsIndexed(displayEntries, key = { _, e -> e }) { idx, entry ->
@@ -578,144 +586,160 @@ fun GroupEditorScreen(onBack: () -> Unit) {
                             apps.firstOrNull { it.packageName == pkg }
                         }
                         val installed = members.size
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                GroupIconPreview(members)
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        g.title,
-                                        color = CFlipColors.TextPrimary,
-                                        fontSize = 15.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        "$installed ứng dụng",
-                                        color = CFlipColors.TextSecondary,
-                                        fontSize = 12.sp,
-                                    )
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            compact = true,
+                            cornerRadius = 18.dp,
+                            onClick = { openEditor(g) },
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    GroupIconPreview(members)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                g.title,
+                                                color = CFlipColors.TextPrimary,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false),
+                                            )
+                                            StatusBadgePill("Tùy chỉnh", CFlipColors.Cyan)
+                                        }
+                                        Text(
+                                            "$installed ứng dụng",
+                                            color = CFlipColors.TextSecondary,
+                                            fontSize = 12.sp,
+                                        )
+                                    }
+                                    OrderArrow(true, idx > 0) { moveUnified(entry, -1) }
+                                    OrderArrow(false, idx < displayEntries.size - 1) { moveUnified(entry, 1) }
                                 }
-                                OrderArrow("↑", idx > 0) { moveUnified(entry, -1) }
-                                OrderArrow("↓", idx < displayEntries.size - 1) { moveUnified(entry, 1) }
-                                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { openEditor(g) }) {
-                                    Text("Sửa", color = CFlipColors.Accent, fontSize = 13.sp)
-                                }
-                                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                                    // Soft-delete: the row leaves the
-                                    // main list for the trash page.
-                                    // vc167: no auto-open — the user
-                                    // enters trash manually, only
-                                    // when they want to restore or
-                                    // delete permanently.
-                                    persistDeleted(deletedSections + ("custom:" + g.id))
-                                }) {
-                                    Text("Xóa", color = CFlipColors.Danger, fontSize = 13.sp)
+                                HorizontalDivider(color = CFlipColors.CardDivider)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    GroupActionChip(Icons.Rounded.Edit, "Sửa", CFlipColors.Accent) { openEditor(g) }
+                                    Spacer(Modifier.weight(1f))
+                                    GroupActionChip(Icons.Rounded.DeleteOutline, "Xóa", CFlipColors.Danger) {
+                                        persistDeleted(deletedSections + ("custom:" + g.id))
+                                    }
                                 }
                             }
-                            HorizontalDivider(color = CFlipColors.CardStroke, thickness = 1.dp)
                         }
                     } else if (autoGroup != null) {
                         val ag = autoGroup
                         val hidden = ag.name in hiddenAuto
                         val members = sectionsMap["auto:" + ag.name]?.members ?: emptyList()
                         val count = members.size
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                GroupIconPreview(members)
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        ag.title,
-                                        color = CFlipColors.TextPrimary,
-                                        fontSize = 15.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        if (hidden) "Đã xóa — app vẫn hiện ở cuối"
-                                        else "$count ứng dụng · Mặc định",
-                                        color = CFlipColors.TextSecondary,
-                                        fontSize = 12.sp,
-                                    )
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            compact = true,
+                            cornerRadius = 18.dp,
+                            onClick = { openAutoEditor(ag) },
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    GroupIconPreview(members)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                ag.title,
+                                                color = CFlipColors.TextPrimary,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false),
+                                            )
+                                            StatusBadgePill(
+                                                if (hidden) "Đang ẩn" else "Mặc định",
+                                                if (hidden) CFlipColors.Warning else CFlipColors.TextSecondary,
+                                            )
+                                        }
+                                        Text(
+                                            if (hidden) "App trong nhóm hiện ở cuối lưới"
+                                            else "$count ứng dụng",
+                                            color = CFlipColors.TextSecondary,
+                                            fontSize = 12.sp,
+                                        )
+                                    }
+                                    OrderArrow(true, idx > 0) { moveUnified(entry, -1) }
+                                    OrderArrow(false, idx < displayEntries.size - 1) { moveUnified(entry, 1) }
                                 }
-                                OrderArrow("↑", idx > 0) { moveUnified(entry, -1) }
-                                OrderArrow("↓", idx < displayEntries.size - 1) { moveUnified(entry, 1) }
-                                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { openAutoEditor(ag) }) {
-                                    Text("Sửa", color = CFlipColors.Accent, fontSize = 13.sp)
-                                }
-                                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                                    persistHidden(
-                                        if (hidden) hiddenAuto - ag.name
-                                        else hiddenAuto + ag.name
-                                    )
-                                }) {
-                                    Text(
-                                        if (hidden) "Khôi phục" else "Ẩn",
-                                        color = CFlipColors.Accent,
-                                        fontSize = 13.sp,
-                                    )
-                                }
-                                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                                    // vc166: ANY deleted group goes to
-                                    // trash (this supersedes vc164's
-                                    // complete-delete here — the purge
-                                    // now lives on the trash page's
-                                    // Xóa hẳn). Order, override and
-                                    // hidden flag stay, so Restore is
-                                    // exact. vc167: no auto-open.
-                                    persistDeleted(deletedSections + ("auto:" + ag.name))
-                                }) {
-                                    Text("Xóa", color = CFlipColors.Danger, fontSize = 13.sp)
+                                HorizontalDivider(color = CFlipColors.CardDivider)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    GroupActionChip(Icons.Rounded.Edit, "Sửa", CFlipColors.Accent) { openAutoEditor(ag) }
+                                    GroupActionChip(
+                                        if (hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                        if (hidden) "Hiện lại" else "Ẩn",
+                                        if (hidden) CFlipColors.Accent else CFlipColors.TextSecondary,
+                                    ) {
+                                        persistHidden(if (hidden) hiddenAuto - ag.name else hiddenAuto + ag.name)
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    GroupActionChip(Icons.Rounded.DeleteOutline, "Xóa", CFlipColors.Danger) {
+                                        persistDeleted(deletedSections + ("auto:" + ag.name))
+                                    }
                                 }
                             }
-                            HorizontalDivider(color = CFlipColors.CardStroke, thickness = 1.dp)
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
+                CFlipPrimaryButton(
+                    text = "Tạo nhóm mới",
+                    icon = Icons.Rounded.Add,
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         val n = (1..Int.MAX_VALUE).first { k ->
                             groups.none { it.title == "Nhóm $k" }
                         }
-                    val g = CustomGroup(CustomGroupStore.newId(), "Nhóm $n", emptyList())
-                    val entry = "c:" + g.id
-                    // New custom groups join the custom block: right
-                    // after the last custom entry, or at the top if
-                    // there is no custom entry yet. Saved together
-                    // with the group on Xong; Hủy drops both.
-                    val at = unified.indexOfLast { it.startsWith("c:") }
-                    unified = if (at >= 0) {
-                        unified.toMutableList().also { it.add(at + 1, entry) }
-                    } else {
-                        listOf(entry) + unified
-                    }
+                        val g = CustomGroup(CustomGroupStore.newId(), "Nhóm $n", emptyList())
+                        val entry = "c:" + g.id
+                        val at = unified.indexOfLast { it.startsWith("c:") }
+                        unified = if (at >= 0) {
+                            unified.toMutableList().also { it.add(at + 1, entry) }
+                        } else {
+                            listOf(entry) + unified
+                        }
                         groups = groups + g
                         openEditor(g)
                     },
-                ) {
-                    Text("＋ Thêm nhóm", color = CFlipColors.Accent, fontSize = 13.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showTrashPage = true }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TrashIcon()
-                        Spacer(Modifier.width(4.dp))
-                        Text("Thùng rác", color = CFlipColors.Danger, fontSize = 13.sp)
-                    }
-                }
+                )
+                CFlipSecondaryButton(
+                    text = if (trashEntries.isEmpty()) "Thùng rác" else "Rác (${trashEntries.size})",
+                    icon = Icons.Rounded.DeleteOutline,
+                    tint = CFlipColors.Danger,
+                    onClick = { showTrashPage = true },
+                )
             }
         } else {
             val auto = editingAuto
@@ -803,9 +827,23 @@ fun GroupEditorScreen(onBack: () -> Unit) {
                             value = search,
                             onValueChange = { search = it },
                             placeholder = { Text("Tìm tên ứng dụng…", color = CFlipColors.TextFaint) },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Search, contentDescription = null, tint = CFlipColors.TextSecondary)
+                            },
+                            trailingIcon = if (search.isNotEmpty()) {
+                                {
+                                    Box(
+                                        modifier = Modifier.size(32.dp).clip(CircleShape)
+                                            .clickable { search = "" },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Xóa", tint = CFlipColors.TextSecondary, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            } else null,
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth().border(1.dp, CFlipColors.CardStroke, RoundedCornerShape(16.dp)),
+                            shape = RoundedCornerShape(16.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedTextColor = CFlipColors.TextPrimary,
                                 unfocusedTextColor = CFlipColors.TextPrimary,
@@ -1188,14 +1226,22 @@ fun GroupEditorScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { closeEditor(false) }) {
-                    Text("Hủy", color = CFlipColors.TextSecondary, fontSize = 13.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { closeEditor(true) }) {
-                    Text("Xong", color = CFlipColors.Accent, fontSize = 13.sp)
-                }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CFlipSecondaryButton(
+                    text = "Hủy",
+                    modifier = Modifier.weight(1f),
+                    onClick = { closeEditor(false) },
+                )
+                CFlipPrimaryButton(
+                    text = "Lưu nhóm",
+                    icon = Icons.Rounded.Check,
+                    modifier = Modifier.weight(1.4f),
+                    onClick = { closeEditor(true) },
+                )
             }
         }
     }
@@ -1221,7 +1267,15 @@ private fun GroupIconPreview(members: List<AppInfo>) {
     val icons = remember(members) {
         members.take(9).map { app -> app.icon?.let { drawableBitmap(it, 96) } }
     }
-    Column(modifier = Modifier.size(48.dp)) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .size(52.dp)
+            .clip(shape)
+            .background(CFlipColors.Surface2)
+            .border(1.dp, CFlipColors.CardStroke, shape)
+            .padding(4.dp),
+    ) {
         for (row in 0 until 3) {
             Row(modifier = Modifier.weight(1f)) {
                 for (col in 0 until 3) {
@@ -1236,7 +1290,7 @@ private fun GroupIconPreview(members: List<AppInfo>) {
                             Image(
                                 img,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(13.dp).clip(RoundedCornerShape(3.dp)),
                             )
                         }
                     }
@@ -1246,21 +1300,17 @@ private fun GroupIconPreview(members: List<AppInfo>) {
     }
 }
 
-/**
- * vc157 ORDER ARROW: slim ↑/↓ control for reordering groups in the
- * list. A TextButton would force a wide min width and crowd the
- * row; a plain Text with a tap area stays slim. Disabled arrows
- * render faint and ignore taps.
- * vc248: 48dp tall with press scale when enabled (was ~40dp with no
- * feedback). Kept 32dp wide on purpose: the row already holds 2
- * arrows + up to 3 text buttons, so a full 48dp square per arrow
- * would squeeze the group name to nothing.
- */
 @Composable
-private fun OrderArrow(text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun OrderArrow(up: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val pressSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(10.dp)
     Box(
-        modifier = Modifier.size(width = 32.dp, height = 48.dp)
+        modifier = Modifier
+            .padding(start = 4.dp)
+            .size(34.dp)
+            .clip(shape)
+            .background(if (enabled) CFlipColors.Surface2 else Color.Transparent)
+            .border(1.dp, if (enabled) CFlipColors.CardStroke else Color.Transparent, shape)
             .then(
                 if (enabled) Modifier.pressScale(pressSource)
                     .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onClick() }
@@ -1268,11 +1318,38 @@ private fun OrderArrow(text: String, enabled: Boolean, onClick: () -> Unit) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            color = if (enabled) CFlipColors.Accent else CFlipColors.TextFaint,
-            fontSize = 16.sp,
+        Icon(
+            imageVector = if (up) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+            contentDescription = if (up) "Lên" else "Xuống",
+            tint = if (enabled) CFlipColors.Accent else CFlipColors.TextFaint.copy(alpha = 0.4f),
+            modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+@Composable
+private fun GroupActionChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val pressSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier = Modifier
+            .heightIn(min = 36.dp)
+            .clip(shape)
+            .background(tint.copy(alpha = if (CFlipColors.IsDark) 0.14f else 0.10f))
+            .border(1.dp, tint.copy(alpha = 0.28f), shape)
+            .pressScale(pressSource)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current) { onClick() }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tint)
     }
 }
 

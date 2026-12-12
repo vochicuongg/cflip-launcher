@@ -630,21 +630,33 @@ object CoverControlCenterManager {
             this.text = text; textSize = 15f; setTextColor(0xFFFFFFFF.toInt())
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
-        // Modern design system 2.9.0 (CFlip's own palette, same as MainScreen):
-        // near-black background, dark cards, mint accent, rounded corners.
-        // No copied the reference app layout, icon or text — only the tab/function list.
-        val mint = 0xFF7FE3C0.toInt()
-        val cardColor = 0xFF16181C.toInt()
-        val muted = 0xFF9AA0A6.toInt()
-        fun rounded(color: Int, radiusDp: Int = 16): android.graphics.drawable.GradientDrawable =
+        // Obsidian & Electric Mint palette — aligned with Design.kt DarkCFlipScheme.
+        val mint = 0xFF4FF0B8.toInt()
+        val mintDark = 0xFF041F17.toInt()
+        val cardColor = 0xFF11161D.toInt()
+        val tileDark = 0xFF19212C.toInt()
+        val cardBorder = 0x24FFFFFF.toInt()
+        val muted = 0xFF98A6B5.toInt()
+        fun rounded(color: Int, radiusDp: Int = 18): android.graphics.drawable.GradientDrawable =
             android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = dp(radiusDp).toFloat()
                 setColor(color)
             }
+        fun roundedBordered(
+            color: Int,
+            radiusDp: Int = 20,
+            strokeColor: Int = cardBorder,
+        ): android.graphics.drawable.GradientDrawable =
+            android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(radiusDp).toFloat()
+                setColor(color)
+                setStroke(dp(1).coerceAtLeast(1), strokeColor)
+            }
         fun card(): LinearLayout = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(cardColor, 16)
+            background = roundedBordered(cardColor, 20, cardBorder)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -653,8 +665,8 @@ object CoverControlCenterManager {
         }
         fun modernButton(text: String, primary: Boolean = false): Button = Button(ctx).apply {
             this.text = text; textSize = 13f; isAllCaps = false
-            background = rounded(if (primary) mint else 0xFF23262B.toInt(), 24)
-            setTextColor(if (primary) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+            background = if (primary) rounded(mint, 16) else roundedBordered(tileDark, 16, cardBorder)
+            setTextColor(if (primary) mintDark else 0xFFF3F7F6.toInt())
             setPadding(dp(16), dp(10), dp(16), dp(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -751,7 +763,7 @@ object CoverControlCenterManager {
         // Tab bar at the top.
         val tabBar = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(cardColor, 24)
+            background = roundedBordered(cardColor, 22, cardBorder)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -790,15 +802,15 @@ object CoverControlCenterManager {
             tabContents.forEachIndexed { idx, v -> v.visibility = if (idx == i) View.VISIBLE else View.GONE }
             tabUnits.forEachIndexed { idx, u ->
                 if (idx == i) {
-                    u.background = rounded(mint, 24)
-                    (tabIconViews[idx] as? PanelIconView)?.setTint(0xFF000000.toInt())
-                    tabLabels[idx].setTextColor(0xFF000000.toInt())
+                    u.background = rounded(mint, 18)
+                    (tabIconViews[idx] as? PanelIconView)?.setTint(mintDark)
+                    tabLabels[idx].setTextColor(mintDark)
                 } else {
                     u.background = null
-                    (tabIconViews[idx] as? PanelIconView)?.setTint(0xFFFFFFFF.toInt())
-                    tabLabels[idx].setTextColor(0xFFFFFFFF.toInt())
+                    (tabIconViews[idx] as? PanelIconView)?.setTint(0xFFF3F7F6.toInt())
+                    tabLabels[idx].setTextColor(0xFF98A6B5.toInt())
                 }
-                if (idx == 1) bellTabIcon?.setColorFilter(if (idx == i) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+                if (idx == 1) bellTabIcon?.setColorFilter(if (idx == i) mintDark else 0xFFF3F7F6.toInt())
             }
             // vc257 TAB TRANSITION: vc112 only faded (150ms alpha),
             // so a switch read as a blink. Now the new tab also
@@ -1873,29 +1885,29 @@ object CoverControlCenterManager {
         // vc140 pattern), because the panel view is cached and a
         // state changed elsewhere must not stay stale on screen.
         fun wifiOn(): Boolean = runCatching {
-            ctx.getSystemService(android.net.wifi.WifiManager::class.java)?.isWifiEnabled == true
+            RadioStates.wifiOn(ctx)
         }.getOrDefault(false)
         fun bluetoothOn(): Boolean = runCatching {
-            ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.isEnabled == true
+            RadioStates.bluetoothOn(ctx)
         }.getOrDefault(false)
         fun nfcOn(): Boolean = runCatching {
-            android.nfc.NfcAdapter.getDefaultAdapter(ctx)?.isEnabled == true
+            RadioStates.nfcOn(ctx)
         }.getOrDefault(false)
         fun mobileDataOn(): Boolean = runCatching {
-            android.provider.Settings.Global.getInt(ctx.contentResolver, "mobile_data", 0) == 1
+            RadioStates.mobileDataOn(ctx)
         }.getOrDefault(false)
         fun airplaneOn(): Boolean = runCatching {
-            android.provider.Settings.Global.getInt(ctx.contentResolver, "airplane_mode_on", 0) == 1
+            RadioStates.airplaneOn(ctx)
         }.getOrDefault(false)
         fun locationOn(): Boolean = runCatching {
-            ctx.getSystemService(android.location.LocationManager::class.java)?.isLocationEnabled == true
+            RadioStates.locationOn(ctx)
         }.getOrDefault(false)
         fun hotspotOn(): Boolean = runCatching {
-            val wm = ctx.getSystemService(android.net.wifi.WifiManager::class.java)
+            // logic lives in RadioStates.hotspotOn
             // getWifiApState is a hidden API (13 = AP enabled);
             // if the platform blocks the reflective call the
             // tile simply stays dark, as before the state pass.
-            wm != null && (wm.javaClass.getMethod("getWifiApState").invoke(wm) as? Int) == 13
+            RadioStates.hotspotOn(ctx)
         }.getOrDefault(false)
         val tileStateRefreshers = mutableListOf<() -> Unit>()
         fun refreshTileStates() = tileStateRefreshers.forEach { runCatching { it() } }
@@ -1905,38 +1917,28 @@ object CoverControlCenterManager {
         fun repaintStateTile(ref: Pair<LinearLayout, TextView>?, active: Boolean, tintIcon: Boolean = true) {
             if (ref == null) return
             val (card, label) = ref
-            (card.tag as? android.graphics.drawable.GradientDrawable)?.setColor(
-                if (active) mint else 0xFF23262B.toInt())
-            label.setTextColor(if (active) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+            (card.tag as? android.graphics.drawable.GradientDrawable)?.apply {
+                setColor(if (active) mint else tileDark)
+                setStroke(dp(1).coerceAtLeast(1), if (active) mint else cardBorder)
+            }
+            label.setTextColor(if (active) mintDark else 0xFFF3F7F6.toInt())
             if (tintIcon) (card.getChildAt(0) as? ImageView)?.setColorFilter(
-                if (active) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+                if (active) mintDark else 0xFFF3F7F6.toInt())
         }
-        // Design refresh (2026-11-21, ui-ux-pro-max pass): the QS
-        // tiles are now FILLED rounded cards in the panel's own
-        // card language (18dp radius, #23262B surface, mint when
-        // active, icon + label inside the card) instead of
-        // floating circles over the background - the circles
-        // predated the 2.9.0 card system and read as a different
-        // app. The fill GradientDrawable is kept in the card's
-        // tag so toggle tiles (rotate / torch / DND) can repaint
-        // it in place, exactly as they repainted the circle.
         fun tileFill(active: Boolean): android.graphics.drawable.GradientDrawable =
             android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = dp(18).toFloat()
-                setColor(if (active) mint else 0xFF23262B.toInt())
+                setColor(if (active) mint else tileDark)
+                setStroke(dp(1).coerceAtLeast(1), if (active) mint else cardBorder)
             }
-        // Press feedback: while a finger is down the fill lifts
-        // (dark tile) or deepens (mint tile); the colour captured
-        // on DOWN is restored on UP/CANCEL, so in-place toggle
-        // repaints never fight the press state.
         fun addTilePressEffect(card: LinearLayout, fill: android.graphics.drawable.GradientDrawable) {
             var baseColor = 0
             card.setOnTouchListener { _, e ->
                 when (e.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         baseColor = fill.color?.defaultColor ?: 0
-                        fill.setColor(if (baseColor == mint) 0xFF6BD3B2.toInt() else 0xFF31363D.toInt())
+                        fill.setColor(if (baseColor == mint) 0xFF34CE9B.toInt() else 0xFF253040.toInt())
                     }
                     android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
                         if (baseColor != 0) fill.setColor(baseColor)

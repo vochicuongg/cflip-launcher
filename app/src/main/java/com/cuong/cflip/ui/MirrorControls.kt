@@ -6,21 +6,22 @@ import android.media.projection.MediaProjectionManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,12 +42,7 @@ import com.cuong.cflip.service.CoverForegroundService
 import com.cuong.cflip.service.ScreenMirrorService
 
 /**
- * "Mirror & Dual Display" section (lives at the bottom of the Quick tab):
- *  - Phan chieu: mirror the main screen onto the cover display via
- *    MediaProjection (system consent dialog every session - Android rule).
- *  - Xoay cover: rotate cover content 0/90/180/270 (applies to the cover
- *    launcher Presentation and to the mirror feed).
- *  - Hai man hinh: keep the cover UI showing while the main screen is in use.
+ * "Mirror & Dual Display" card (lives at the bottom of the Quick tab).
  */
 @Composable
 fun MirrorControls() {
@@ -69,7 +64,6 @@ fun MirrorControls() {
     ) { result ->
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && data != null) {
-            // Normal cover UI steps aside, then the mirror takes the cover display.
             coverService(CoverForegroundService.ACTION_HIDE_COVER)
             val i = Intent(context, ScreenMirrorService::class.java).apply {
                 action = ScreenMirrorService.ACTION_START
@@ -77,111 +71,154 @@ fun MirrorControls() {
                 putExtra(ScreenMirrorService.EXTRA_RESULT_DATA, data)
             }
             ContextCompat.startForegroundService(context, i)
-            toast("Dang phan chieu len cover - gập dang flex hoac mo may de xem")
+            toast("Đang phản chiếu lên cover — để dạng flex hoặc mở máy để xem")
         } else {
-            toast("Ban chua dong y phan chieu man hinh")
+            toast("Bạn chưa đồng ý phản chiếu màn hình")
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // vc248: the section now lives in a GlassCard like every other
-        // settings block (before, it was bare text + M3 buttons with no
-        // card, no press feedback and 40dp targets). Strings unchanged.
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Phản chiếu & Hai màn hình", fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold, color = CFlipColors.TextPrimary)
-                Text(
-                    "Phan chieu: sao chep man hinh chinh len cover theo thoi gian thuc. " +
-                        "Luu y: gap kin thi man hinh chinh tat nen anh phan chieu se den - " +
-                        "che do nay dep nhat khi de flex/nghieng hoac bat 2 man hinh.",
-                    fontSize = 12.sp,
-                    color = CFlipColors.TextSecondary,
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                FeatureIconBadge(
+                    icon = Icons.Rounded.Cast,
+                    tint = if (mirrorActive) CFlipColors.Accent else CFlipColors.Info,
+                    size = 38.dp,
+                    iconSize = 19.dp,
                 )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Phản chiếu & Hai màn hình",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CFlipColors.TextPrimary,
+                    )
+                    Text(
+                        "Sao chép màn hình chính sang cover theo thời gian thực",
+                        fontSize = 11.sp,
+                        color = CFlipColors.TextSecondary,
+                    )
+                }
+                if (mirrorActive) {
+                    StatusBadgePill("Đang chiếu", CFlipColors.Accent, dot = true)
+                }
+            }
 
-                if (!mirrorActive) {
-                    Button(onClick = {
+            if (!mirrorActive) {
+                CFlipPrimaryButton(
+                    text = "Bật phản chiếu lên cover",
+                    icon = Icons.Rounded.Cast,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
                         val mpm = context.getSystemService(MediaProjectionManager::class.java)
                         if (mpm != null) captureLauncher.launch(mpm.createScreenCaptureIntent())
-                        else toast("Thiet bi khong ho tro MediaProjection")
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Bật phản chiếu lên cover") }
-                } else {
-                    Button(onClick = {
-                        context.startService(Intent(context, ScreenMirrorService::class.java)
-                            .setAction(ScreenMirrorService.ACTION_STOP))
-                        coverService() // restore the normal cover launcher
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Dừng phản chiếu") }
-                }
+                        else toast("Thiết bị không hỗ trợ MediaProjection")
+                    },
+                )
+            } else {
+                CFlipPrimaryButton(
+                    text = "Dừng phản chiếu",
+                    icon = Icons.Rounded.StopCircle,
+                    containerColor = CFlipColors.Danger,
+                    contentColor = CFlipColors.AccentDark,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        context.startService(
+                            Intent(context, ScreenMirrorService::class.java)
+                                .setAction(ScreenMirrorService.ACTION_STOP)
+                        )
+                        coverService()
+                    },
+                )
+            }
 
-                Text("Xoay nội dung cover: ${settings.coverRotation}°", fontSize = 13.sp,
-                    color = CFlipColors.TextPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            HorizontalDivider(color = CFlipColors.CardDivider)
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Xoay nội dung cover", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = CFlipColors.TextPrimary)
+                    StatusBadgePill("${settings.coverRotation}°", CFlipColors.Info)
+                }
+                val trackShape = RoundedCornerShape(16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(trackShape)
+                        .background(CFlipColors.Surface2)
+                        .border(1.dp, CFlipColors.CardStroke, trackShape)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     for (deg in listOf(0, 90, 180, 270)) {
-                        RotationPill(deg = deg, selected = settings.coverRotation == deg,
-                            modifier = Modifier.weight(1f)) {
+                        SegmentedPill(
+                            label = "$deg°",
+                            selected = settings.coverRotation == deg,
+                            modifier = Modifier.weight(1f),
+                        ) {
                             settings = settings.copy(coverRotation = deg)
                             store.save(settings)
                             if (MirrorState.active) {
-                                context.startService(Intent(context, ScreenMirrorService::class.java)
-                                    .setAction(ScreenMirrorService.ACTION_APPLY_ROTATION))
+                                context.startService(
+                                    Intent(context, ScreenMirrorService::class.java)
+                                        .setAction(ScreenMirrorService.ACTION_APPLY_ROTATION)
+                                )
                             } else {
                                 coverService(CoverForegroundService.ACTION_ROTATION_CHANGED)
                             }
                         }
                     }
                 }
+            }
 
-                // vc248: the whole row toggles (not just the switch) and
-                // is 48dp — same pattern as SettingsScreen's SwitchRow.
-                val switchSource = remember { MutableInteractionSource() }
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .pressScale(switchSource)
-                        .clickable(interactionSource = switchSource, indication = LocalIndication.current) {
-                            val on = !settings.dualDisplay
-                            settings = settings.copy(dualDisplay = on)
-                            store.save(settings)
-                            if (on) coverService() else coverService(CoverForegroundService.ACTION_HIDE_COVER)
-                        }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Switch(checked = settings.dualDisplay, onCheckedChange = { on ->
+            HorizontalDivider(color = CFlipColors.CardDivider)
+
+            val switchSource = remember { MutableInteractionSource() }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .pressScale(switchSource, pressedScale = 0.98f)
+                    .clickable(interactionSource = switchSource, indication = LocalIndication.current) {
+                        val on = !settings.dualDisplay
                         settings = settings.copy(dualDisplay = on)
                         store.save(settings)
                         if (on) coverService() else coverService(CoverForegroundService.ACTION_HIDE_COVER)
-                    })
-                    Text("Hai màn hình cùng lúc (giao diện cover chạy cả khi đang dùng màn hình chính)",
-                        fontSize = 13.sp, color = CFlipColors.TextPrimary)
+                    }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Hai màn hình cùng lúc",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = CFlipColors.TextPrimary,
+                    )
+                    Text(
+                        "Giữ giao diện cover chạy ngay cả khi đang mở máy",
+                        fontSize = 11.sp,
+                        color = CFlipColors.TextSecondary,
+                    )
                 }
+                CFlipSwitch(
+                    checked = settings.dualDisplay,
+                    onCheckedChange = { on ->
+                        settings = settings.copy(dualDisplay = on)
+                        store.save(settings)
+                        if (on) coverService() else coverService(CoverForegroundService.ACTION_HIDE_COVER)
+                    },
+                )
             }
         }
-    }
-}
-
-/**
- * vc248: rotation as a segmented pill row (48dp, press scale + haptic,
- * mint when selected) — the same segmented pattern as SortModePicker.
- * Before, these were four small OutlinedButtons with no feedback.
- */
-@Composable
-private fun RotationPill(deg: Int, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val pressSource = remember { MutableInteractionSource() }
-    val hapticView = LocalView.current
-    Box(
-        modifier = modifier.heightIn(min = 48.dp).clip(CircleShape)
-            .background(if (selected) CFlipColors.Accent else CFlipColors.CardFill)
-            .border(1.dp, CFlipColors.CardStroke, CircleShape)
-            .pressScale(pressSource)
-            .clickable(interactionSource = pressSource, indication = LocalIndication.current) {
-                hapticView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                onClick()
-            }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("$deg°", fontSize = 13.sp, fontWeight = FontWeight.Medium,
-            color = if (selected) CFlipColors.AccentDark else CFlipColors.TextPrimary)
     }
 }

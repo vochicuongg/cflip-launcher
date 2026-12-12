@@ -460,20 +460,42 @@ private fun HomeTab(
         }
         if (mediaTitle != null) {
             Spacer(Modifier.height(8.dp))
-            GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenMedia) {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(modifier = Modifier.size(38.dp).clip(CircleShape)
-                        .background(if (mediaPlaying) CFlipColors.AccentBrush else SolidColor(CFlipColors.CardFill)),
-                        contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.MusicNote, contentDescription = null,
+            GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenMedia, cornerRadius = 20.dp) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (mediaPlaying) CFlipColors.AccentBrush
+                                else SolidColor(CFlipColors.Surface2)
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.MusicNote,
+                            contentDescription = null,
                             tint = if (mediaPlaying) CFlipColors.AccentDark else CFlipColors.TextSecondary,
-                            modifier = Modifier.size(20.dp))
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
-                    Column {
-                        Text("Đang phát", fontSize = 11.sp, color = CFlipColors.TextSecondary)
-                        Text(mediaTitle, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                            color = CFlipColors.TextPrimary, maxLines = 1)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            if (mediaPlaying) "Đang phát" else "Đang tạm dừng",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (mediaPlaying) CFlipColors.Info else CFlipColors.TextSecondary,
+                        )
+                        Text(
+                            mediaTitle,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CFlipColors.TextPrimary,
+                            maxLines = 1,
+                        )
                     }
                 }
             }
@@ -509,9 +531,9 @@ private fun PillNav(
     val hapticView = LocalView.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(26.dp))
             .background(CFlipColors.NavFill)
-            .border(1.dp, CFlipColors.CardStroke, RoundedCornerShape(28.dp))
+            .border(1.dp, CFlipColors.BorderBrush, RoundedCornerShape(26.dp))
             .padding(5.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

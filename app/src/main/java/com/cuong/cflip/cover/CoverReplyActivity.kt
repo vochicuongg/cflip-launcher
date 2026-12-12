@@ -30,9 +30,11 @@ import androidx.activity.ComponentActivity
  */
 class CoverReplyActivity : ComponentActivity() {
 
-    private val cardColor = 0xFF16181C.toInt()
-    private val fieldColor = 0xFF23262B.toInt()
-    private val mint = 0xFF7FE3C0.toInt()
+    private val cardColor = 0xFF11161D.toInt()
+    private val fieldColor = 0xFF19212C.toInt()
+    private val borderColor = 0x24FFFFFF.toInt()
+    private val mint = 0xFF4FF0B8.toInt()
+    private val mintDark = 0xFF041F17.toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,11 +57,12 @@ class CoverReplyActivity : ComponentActivity() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun rounded(color: Int, radiusDp: Int): GradientDrawable =
+    private fun rounded(color: Int, radiusDp: Int, stroke: Int = 0): GradientDrawable =
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             setColor(color)
             cornerRadius = dp(radiusDp).toFloat()
+            if (stroke != 0) setStroke(dp(1).coerceAtLeast(1), stroke)
         }
 
     private fun showReply(intent: Intent) {
@@ -77,7 +80,7 @@ class CoverReplyActivity : ComponentActivity() {
         }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(cardColor, 20)
+            background = rounded(cardColor, 22, borderColor)
             setPadding(dp(16), dp(16), dp(16), dp(16))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -122,7 +125,7 @@ class CoverReplyActivity : ComponentActivity() {
             setHintTextColor(0xFF888888.toInt())
             setTextColor(Color.WHITE)
             textSize = 14f
-            background = rounded(fieldColor, 12)
+            background = rounded(fieldColor, 14, borderColor)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -143,14 +146,14 @@ class CoverReplyActivity : ComponentActivity() {
             }
         }
         val cancel = Button(this).apply {
-            this.text = "Hủy"; textSize = 13f; setTextColor(Color.WHITE)
-            background = rounded(fieldColor, 24)
+            this.text = "Hủy"; textSize = 13f; setTextColor(0xFFF3F7F6.toInt()); isAllCaps = false
+            background = rounded(fieldColor, 16, borderColor)
             setPadding(dp(16), dp(8), dp(16), dp(8))
             setOnClickListener { finish() }
         }
         val send = Button(this).apply {
-            this.text = "Gửi"; textSize = 13f; setTextColor(Color.BLACK)
-            background = rounded(mint, 24)
+            this.text = "Gửi"; textSize = 13f; setTextColor(mintDark); isAllCaps = false
+            background = rounded(mint, 16)
             setPadding(dp(20), dp(8), dp(20), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
